@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подготовка к сезону</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10191d; color: #eef5f2; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 32px, 560px); margin: 56px auto; }
+h1 { margin: 0 0 20px; font-size: clamp(29px, 6vw, 45px); letter-spacing: -.045em; }
+h2 { margin: 0 0 8px; }
+p { line-height: 1.5; }
+section { padding: clamp(16px, 5vw, 28px); border: 1px solid #394d51; border-radius: 20px; background: #18262b; }
+.muted, small { color: #b6c8c8; }
+label { display: block; margin-top: 16px; }
+input, select, button { font: inherit; }
+input[type=date] { width: 100%; margin-top: 6px; border: 1px solid #607576; border-radius: 10px; background: #10191d; color: inherit; padding: 11px; }
+fieldset { margin: 16px 0 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 650; }
+.choice { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; }
+.choice-copy { display: grid; gap: 3px; }
+.choice-copy small { line-height: 1.4; }
+.choice input { margin-top: .3em; accent-color: #c9fc94; }
+button { width: 100%; margin-top: 14px; padding: 12px; border: 1px solid transparent; border-radius: 10px; background: #c9fc94; color: #142213; font-weight: 720; cursor: pointer; }
+.secondary { background: transparent; color: inherit; border-color: #607576; }
+:focus-visible { outline: 3px solid #ffdc8a; outline-offset: 3px; }
+a { color: #c9fc94; }
+.week { border-top: 1px solid #394d51; padding: 14px 0; }
+.week h4 { margin: 0 0 8px; }
+.week ul { padding-left: 1.15rem; }
+.exercise-card { display: flex; align-items: center; gap: 12px; }
+.exercise-card[hidden] { display: none; }
+.exercise-card img { width: 84px; height: 66px; flex: 0 0 auto; border-radius: 10px; }
+.exercise-card small { display: block; margin-top: 4px; }
+.preview { border: 1px solid #607576; border-radius: 12px; padding: 10px; }
+ol { padding-left: 24px; }
+li { margin-block: 10px; }
+li small { display: block; }
+progress { width: 100%; accent-color: #c9fc94; }
+#timerValue { display: block; text-align: center; font-size: clamp(48px, 14vw, 76px); font-weight: 760; font-variant-numeric: tabular-nums; }
+#error { color: #ffc0ac; }
+</style>
+<script src="context.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Подготовка к сезону</h1>
+<section id="survey">
+<h2>Твоя подготовка</h2>
+<form id="surveyForm">
+<fieldset>
+<legend>1. Какой у тебя опыт катания на сноуборде?</legend>
+<label class="choice"><input type="radio" name="experience" id="firstTrip" required><span class="choice-copy"><strong>Новичок</strong><small>Буду кататься впервые</small></span></label>
+<label class="choice"><input type="radio" name="experience" id="basics"><span class="choice-copy"><strong>Начальный</strong><small>Освоены базовые навыки, продолжаю учиться</small></span></label>
+<label class="choice"><input type="radio" name="experience" id="confident"><span class="choice-copy"><strong>Средний</strong><small>Уверенно катаюсь, совершенствую технику</small></span></label>
+<label class="choice"><input type="radio" name="experience" id="advanced"><span class="choice-copy"><strong>Продвинутый</strong><small>Хорошо владею техникой, осваиваю сложные элементы или спуски</small></span></label>
+</fieldset>
+<fieldset>
+<legend>2. Как ты сейчас поддерживаешь физическую форму?</legend>
+<label class="choice"><input type="radio" name="fitness" id="inactive" required> Не тренируюсь</label>
+<label class="choice"><input type="radio" name="fitness" id="occasional"> Тренируюсь время от времени</label>
+<label class="choice"><input type="radio" name="fitness" id="regular"> Тренируюсь регулярно</label>
+</fieldset>
+<fieldset id="observations">
+<legend>Что мешало тебе на склоне в прошлом сезоне?</legend>
+<label class="choice"><input type="checkbox" id="tiredLegs"> Быстро уставали ноги</label>
+<label class="choice"><input type="checkbox" id="breath"> Приходилось часто останавливаться, чтобы отдышаться</label>
+<label class="choice"><input type="checkbox" id="turns"> Было сложно сохранять равновесие в поворотах</label>
+<label class="choice"><input type="checkbox" id="unsure"> Пока не знаю</label>
+</fieldset>
+<label>Дата первого выезда <input id="tripDate" type="date" required></label>
+<button type="submit">Получить план</button>
+<button id="cancel" class="secondary" type="button" hidden>Вернуться к плану</button>
+</form>
+</section>
+<section id="plan" hidden>
+<h2>План до выезда</h2>
+<p id="summary" class="muted"></p>
+<progress id="progressBar" aria-label="Прогресс тренировок"></progress>
+<p id="progressLabel" role="status"></p>
+<h3>Задание на сегодня</h3>
+<p id="todayText"></p>
+<button id="openWorkout" type="button">Открыть задание</button>
+<h3>Программа по неделям</h3>
+<div id="weeks"></div>
+<button id="edit" class="secondary" type="button">Изменить ответы</button>
+</section>
+<section id="workout" hidden>
+<h2 id="workoutTitle"></h2>
+<p id="workoutMeta" class="muted"></p>
+<ol id="exercises"></ol>
+<p><small>Подстрой темп под себя. Если движение вызывает боль, остановись.</small></p>
+<div id="timerPanel" hidden>
+<p id="phase" class="muted" role="status"></p>
+<div id="activeExercise" class="exercise-card"></div>
+<p id="blockHint"><small>Это время на весь блок. Делай паузы между подходами в своём темпе.</small></p>
+<output id="timerValue" aria-live="off"></output>
+<div id="nextExercise" class="exercise-card preview" hidden></div>
+<button id="pause" class="secondary" type="button">Пауза</button>
+</div>
+<button id="startTimer" type="button">Запустить таймер</button>
+<button id="complete" type="button" hidden>Выполнено</button>
+<button id="markWorkout" class="secondary" type="button">Отметить тренировку</button>
+<button id="back" class="secondary" type="button">К плану</button>
+</section>
+<p id="error" role="alert" hidden></p>
+</main>
+</body>
+</html>
