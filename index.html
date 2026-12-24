@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подготовка к сезону</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10191d; color: #eef5f2; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 32px, 560px); margin: 56px auto; }
+h1 { margin: 0 0 20px; font-size: clamp(29px, 6vw, 45px); letter-spacing: -.045em; }
+h2 { margin: 0 0 8px; }
+p { line-height: 1.5; }
+section { padding: clamp(16px, 5vw, 28px); border: 1px solid #394d51; border-radius: 20px; background: #18262b; }
+.muted, small { color: #b6c8c8; }
+label { display: block; margin-top: 16px; }
+input, select, button { font: inherit; }
+.trip-calendar { margin-top: 12px; padding: clamp(8px, 3vw, 16px); background: #10191d; border-radius: 14px; }
+.trip-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
+.trip-nav button, .trip-days button, #monthOnly { margin: 0; padding: 0; background: transparent; color: inherit; min-height: 44px; }
+.trip-nav button { font-size: 1.65rem; font-weight: 400; }
+#tripMonth { width: 100%; min-width: 0; padding: 8px 0; font-weight: 650; color: inherit; background: #10191d; border: 0; cursor: pointer; text-align: center; min-height: 44px; }
+.trip-days, .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.weekdays { margin: 12px 0 6px; font-size: .85rem; color: #b6c8c8; }
+.trip-days button { font-weight: 500; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.trip-calendar button:disabled { color: #738284; cursor: default; }
+.trip-days button[aria-pressed=true] { background: #c9fc94; color: #142213; }
+.trip-calendar button:enabled:hover { box-shadow: inset 0 0 0 1px #c9fc94; }
+.trip-result { border-top: 1px solid #394d51; margin-top: 12px; padding-top: 14px; }
+.trip-result strong { display: block; margin: 5px 0; font-size: 1.1rem; }
+#tripHint { margin: 6px 0 0; color: #c9fc94; font-size: .95rem; }
+#monthOnly { text-align: left; width: auto; font-size: .93rem; text-decoration: underline; text-underline-offset: 3px; color: #c9fc94; }
+fieldset { margin: 16px 0 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 650; }
+.choice {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  min-height: 46px; margin-top: 9px; padding: 10px 13px;
+  border: 1px solid #607576; border-radius: 10px; cursor: pointer;
+}
+.choice input {
+  position: absolute; width: 1px; height: 1px; margin: 0;
+  clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+}
+#multiHelp { margin: 6px 0 12px; color: #c9fc94; font-size: .92rem; }
+#observations .choice { padding: 0; border: 0; }
+#observations .choice span {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  min-height: 46px; padding: 10px 12px; border: 1px solid #607576; border-radius: 10px;
+}
+#observations .choice span::after {
+  content: ''; margin-left: auto; flex: 0 0 18px; height: 18px;
+  border: 1.5px solid #9db1b2; border-radius: 5px;
+}
+#observations input:checked + span {
+  border-color: #c9fc94; color: #c9fc94; background: #233a32;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+#observations input:checked + span::after {
+  content: '✓'; text-align: center; font-weight: 800; font-size: 15px;
+  line-height: 18px; background: #c9fc94; color: #142213; border-color: #c9fc94;
+}
+#observations .choice:last-child { margin-top: 16px; }
+#observations .choice:has(input:checked) { box-shadow: none; }
+#surveyForm[hidden], #startupNotice[hidden] { display: none; }
+#tripMonth { font-size: max(16px, 1rem); }
+.trip-nav button, .trip-days button, #monthOnly { touch-action: manipulation; }
+.choice-copy { display: grid; gap: 3px; min-width: 0; }
+.choice-copy small { line-height: 1.4; }
+@media (hover: hover) {
+  .choice:has(input:enabled):hover { border-color: #b6c8c8; background: #203337; }
+}
+.choice:has(input:checked) {
+  color: #c9fc94; border-color: currentColor; background: #233a32;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.choice:has(input:checked) small { color: #d3e2df; }
+.choice:has(input:focus-visible) { outline: 3px solid #ffdc8a; outline-offset: 3px; }
+.locations { display: flex; flex-wrap: wrap; gap: 8px; }
+.locations .gym { color: #b6c8c8; cursor: not-allowed; border-color: #394d51; }
+.locations small { background: #394d51; border-radius: 6px; padding: 2px 6px; font-size: .79rem; }
+@media (forced-colors: active) {
+  .choice:has(input:checked) { border: 3px double Highlight; }
+  .choice:has(input:disabled) { color: GrayText; }
+}
+button { width: 100%; margin-top: 14px; padding: 12px; border: 1px solid transparent; border-radius: 10px; background: #c9fc94; color: #142213; font-weight: 720; cursor: pointer; }
+.secondary { background: transparent; color: inherit; border-color: #607576; }
+:focus-visible { outline: 3px solid #ffdc8a; outline-offset: 3px; }
+a { color: #c9fc94; }
+#plan, #workout { --accent: #c9fc94; --line: #394d51; --quiet: #b6c8c8; }
+.today { padding: clamp(14px, 4vw, 21px); background: #223b37; border-left: 4px solid var(--accent); border-radius: 12px; }
+.today h2 { font-size: 1rem; color: var(--accent); font-weight: 650; }
+#todayText { font-size: clamp(1.25rem, 4vw, 1.55rem); font-weight: 700; line-height: 1.25; margin: 0; }
+#todayHint { margin: 6px 0 0; color: #d3e2df; }
+.plan-stats { margin: 22px 0 26px; font-size: .95rem; }
+.stats-line { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
+.plan-stats p { margin: 0; }
+#progressBar { display: block; height: 8px; margin: 9px 0; border: 0; border-radius: 8px; background: var(--line); }
+#progressBar::-webkit-progress-bar { background: var(--line); border-radius: 8px; }
+#progressBar::-webkit-progress-value { background: var(--accent); border-radius: 8px; }
+#progressBar::-moz-progress-bar { background: var(--accent); border-radius: 8px; }
+#plan h3 { margin: 0 0 6px; }
+#summary { margin: 0 0 14px; font-size: .94rem; }
+.week, .workout-block { border-top: 1px solid var(--line); }
+.week summary, .workout-block summary { display: flex; align-items: center; gap: 12px; padding: 15px 4px; cursor: pointer; list-style: none; }
+.week summary::-webkit-details-marker, .workout-block summary::-webkit-details-marker { display: none; }
+.week summary::after, .workout-block summary::after { content: ''; width: 8px; height: 8px; margin: 0 5px 4px auto; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(45deg); flex-shrink: 0; }
+.week[open] summary::after, .workout-block[open] summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+.week summary small { display: block; margin-top: 3px; }
+.week.current strong, .week .done { color: var(--accent); }
+.week ul { padding: 0; margin: 0 4px 12px; list-style: none; }
+.week li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: .93rem; padding: 8px 0; margin: 0; }
+.week li span:last-child { color: var(--quiet); }
+.week li.done span:last-child { color: inherit; }
+#edit { margin-top: 22px; }
+.exercise-card { display: flex; align-items: center; gap: 12px; }
+.exercise-card[hidden] { display: none; }
+.exercise-card img { width: 84px; height: 66px; flex: 0 0 auto; border-radius: 10px; }
+.exercise-card small { display: block; margin-top: 4px; }
+ol { padding-left: 24px; }
+li { margin-block: 10px; }
+li small { display: block; }
+progress { width: 100%; accent-color: #c9fc94; }
+main:has(#timerPanel:not([hidden])) { margin-block: clamp(12px, 4vh, 36px); }
+#timerPanel { padding: clamp(14px, 4vw, 24px); text-align: center; }
+#phase { margin: 0 0 8px; color: #c9fc94; font-weight: 650; }
+#activeExercise { flex-direction: column; gap: 8px; }
+#activeExercise:empty { display: none; }
+#activeExercise img { width: min(100%, clamp(100px, 25svh, 196px)); height: auto; }
+#activeExercise strong { display: block; font-size: clamp(22px, 5vw, 30px); line-height: 1.15; }
+#activeExercise small { font-size: 1rem; line-height: 1.4; color: inherit; max-width: 40ch; margin-top: 7px; }
+#timerValue { display: block; font-size: clamp(54px, min(18vw, 12svh), 86px); font-weight: 760; font-variant-numeric: tabular-nums; line-height: 1.18; letter-spacing: -.04em; margin: 10px 0; }
+#nextExercise { text-align: left; padding: 12px 0; border-top: 1px solid #455b5e; }
+#nextExercise strong { color: #c9fc94; }
+#nextExercise img { width: 70px; height: auto; }
+#nextExercise.compact img, #nextExercise.compact small { display: none; }
+#exercises { border-bottom: 1px solid var(--line); }
+.workout-block summary small { white-space: nowrap; color: var(--quiet); }
+.workout-block[open] summary strong { color: var(--accent); }
+.workout-block .circuit-move { margin: 0 0 16px; }
+.health-note { font-size: .93rem; line-height: 1.45; color: #d3e2df; border-left: 3px solid #ffdc8a; padding-left: 12px; margin: 16px 0 8px; }
+@media (max-width: 430px) {
+  .workout-block summary { flex-wrap: wrap; gap: 5px 12px; }
+  .workout-block summary strong { flex: 1 1 65%; }
+  .workout-block summary small { order: 1; width: 100%; }
+}
+.circuit-move img { width: 66px; height: auto; }
+#blockHint { margin: 0 0 8px; font-size: .9rem; }
+#timerPanel button { min-height: 46px; margin-top: 8px; }
+.timer-controls:not([hidden]) { display: flex; justify-content: center; align-items: center; gap: clamp(14px, 5vw, 26px); margin-block: 6px 12px; }
+#timerPanel .timer-controls button { display: grid; place-items: center; padding: 0; width: 52px; height: 52px; border-radius: 50%; margin: 0; }
+#timerPanel #pause { width: 62px; height: 62px; }
+.timer-controls svg { width: 35px; height: 35px; fill: currentColor; }
+.timer-controls text { text-anchor: middle; font-size: 15px; font-weight: 720; }
+.timer-controls .secondary path { stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.timer-controls button:disabled { opacity: .42; cursor: default; }
+#pause .play-icon, #pause.paused .pause-icon { display: none; }
+#pause.paused .play-icon { display: block; }
+#stopWorkout { background: transparent; color: #b6c8c8; font-weight: 550; }
+@media (max-height: 620px) {
+  #activeExercise { flex-direction: row; text-align: left; }
+  #activeExercise img { width: 24%; }
+  #activeExercise strong { font-size: 1.14rem; }
+  #activeExercise small, #nextExercise small { font-size: .85rem; }
+}
+#error { color: #ffc0ac; }
+</style>
+
+
+</head>
+<body>
+<main>
+<p id="sessionNotice" role="status" class="health-note" hidden>Данные доступны только в этой вкладке. При перезагрузке ответы и отметки могут пропасть.</p>
+<h1 id="appTitle">Подготовка к сезону</h1>
+<section id="survey">
+<h2>Твоя подготовка</h2>
+<p class="health-note">План не учитывает травмы и ограничения по здоровью. Если есть ограничения или сомнения, обсуди нагрузку с врачом до начала занятий.</p>
+<div id="startupNotice" role="status">
+<p>Если опрос не появился, открой мини-апп по ссылке в Safari. В предпросмотре HTML-файла календарь и кнопки могут не работать.</p>
+</div>
+<form id="surveyForm" hidden>
+<fieldset>
+<legend>Какой у тебя опыт катания на сноуборде?</legend>
+<label class="choice"><input type="radio" name="experience" id="firstTrip" required><span class="choice-copy"><strong>Новичок</strong><small>Буду кататься впервые</small></span></label>
+<label class="choice"><input type="radio" name="experience" id="basics"><span class="choice-copy"><strong>Начальный</strong><small>Освоены базовые навыки, продолжаю учиться</small></span></label>
+<label class="choice"><input type="radio" name="experience" id="confident"><span class="choice-copy"><strong>Средний</strong><small>Уверенно катаюсь, совершенствую технику</small></span></label>
+<label class="choice"><input type="radio" name="experience" id="advanced"><span class="choice-copy"><strong>Продвинутый</strong><small>Хорошо владею техникой, осваиваю сложные элементы или спуски</small></span></label>
+</fieldset>
+<fieldset>
+<legend>Как ты сейчас поддерживаешь физическую форму?</legend>
+<label class="choice"><input type="radio" name="fitness" id="inactive" required> Не тренируюсь</label>
+<label class="choice"><input type="radio" name="fitness" id="occasional"> Тренируюсь время от времени</label>
+<label class="choice"><input type="radio" name="fitness" id="regular"> Тренируюсь регулярно</label>
+</fieldset>
+<fieldset>
+<legend>Где ты хочешь тренироваться?</legend>
+<div class="locations">
+<label class="choice"><input type="radio" name="location" value="home" id="home" checked required> Дома</label>
+<label class="choice gym"><input type="radio" name="location" value="gym" id="gym" disabled> Спортзал <small>Soon</small></label>
+</div>
+</fieldset>
+<fieldset id="observations" aria-describedby="multiHelp">
+<legend>Что мешало тебе на склоне в прошлом сезоне?</legend>
+<p id="multiHelp">Можно выбрать несколько вариантов</p>
+<label class="choice"><input type="checkbox" id="tiredLegs"><span>Быстро уставали ноги</span></label>
+<label class="choice"><input type="checkbox" id="breath"><span>Не хватало выносливости, приходилось часто останавливаться, чтобы отдышаться</span></label>
+<label class="choice"><input type="checkbox" id="turns"><span>Было сложно сохранять равновесие в поворотах</span></label>
+<label class="choice"><input type="checkbox" id="unsure"><span>Пока не знаю</span></label>
+</fieldset>
+<fieldset>
+<legend>Дата первого выезда</legend>
+<div class="trip-calendar">
+<div class="trip-nav">
+<button id="prevMonth" type="button" aria-label="Предыдущий месяц">‹</button>
+<select id="tripMonth" aria-label="Месяц и год выезда" aria-describedby="tripHelp"></select>
+<button id="nextMonth" type="button" aria-label="Следующий месяц">›</button>
+</div>
+<div class="weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+<div id="tripDays" class="trip-days" role="group" aria-label="Дни месяца"></div>
+<input id="tripDate" type="hidden">
+<div class="trip-result" aria-live="polite">
+<small id="tripHelp">Выбери месяц сверху или нажми на точный день.</small>
+<strong id="tripSelection"></strong>
+<p id="tripHint"></p>
+</div>
+<button id="monthOnly" type="button">Выбрать только этот месяц</button>
+</div>
+</fieldset>
+<button type="submit">Получить план</button>
+<button id="cancel" class="secondary" type="button" hidden>Вернуться к плану</button>
+</form>
+</section>
+<section id="plan" hidden>
+<div class="today">
+<h2>Задание на сегодня</h2>
+<p id="todayText"></p>
+<p id="todayHint"></p>
+<button id="openWorkout" type="button">Открыть задание</button>
+<button id="undoToday" class="secondary" type="button" hidden>Отменить отметку за сегодня</button>
+</div>
+<div class="plan-stats" role="status">
+<div class="stats-line"><p id="progressLabel"></p><p id="departure" class="muted"></p></div>
+<progress id="progressBar" aria-label="Прогресс тренировок"></progress>
+<p id="countdown" class="muted"></p>
+</div>
+<h3>Программа по неделям</h3>
+<p id="summary" class="muted"></p>
+<div id="weeks"></div>
+<button id="edit" class="secondary" type="button">Изменить ответы</button>
+</section>
+<section id="workout" hidden>
+<h2 id="workoutTitle"></h2>
+<p id="workoutMeta" class="muted"></p>
+<div id="exercises"></div>
+<p class="health-note">Выбирай комфортный темп. Если появится боль или станет плохо, сразу остановись.</p>
+<button id="startTimer" type="button">Запустить таймер</button>
+<button id="markWorkout" class="secondary" type="button">Отметить тренировку</button>
+<button id="back" class="secondary" type="button">К плану</button>
+</section>
+<section id="timerPanel" aria-label="Тренировка" hidden>
+<p id="phase" role="status"></p>
+<div id="activeExercise" class="exercise-card"></div>
+<output id="timerValue" aria-live="off" aria-label="Осталось времени"></output>
+<p id="blockHint" class="muted">Делай короткие подходы в своём темпе. Минута включает отдых между ними.</p>
+<div id="nextExercise" class="exercise-card" aria-live="polite"></div>
+<div class="timer-controls" id="timerControls" role="group" aria-label="Управление таймером">
+<button type="button" class="secondary" id="rewind" aria-label="Назад на 10 секунд" title="Назад на 10 секунд">
+<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 12a14 14 0 1 1-3 13M9 12V4M9 12h8"/><text x="20" y="26">10</text></svg>
+</button>
+<button type="button" id="pause" title="Пауза" aria-label="Пауза">
+<svg viewBox="0 0 40 40" aria-hidden="true"><path class="pause-icon" d="M12 9h6v22h-6zM23 9h6v22h-6z"/><path class="play-icon" d="M13 8l19 12-19 12z"/></svg>
+</button>
+<button type="button" class="secondary" id="forward" aria-label="Вперёд на 10 секунд" title="Вперёд на 10 секунд">
+<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M31 12a14 14 0 1 0 3 13M31 12V4M31 12h-8"/><text x="20" y="26">10</text></svg>
+</button>
+</div>
+<button id="complete" type="button" hidden>Выполнено</button>
+<button id="stopWorkout" type="button">Остановить и вернуться к плану</button>
+</section>
+<p id="error" role="alert" hidden></p>
+</main>
+<script>
+const training = {
+  sources: {
+    pushupGuide: 'https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/modified-pushup/vid-20084674',
+    wallGuide: 'https://newsnetwork.mayoclinic.org/discussion/isometric-exercise-using-body-weight-to-lower-blood-pressure/',
+    jumpGuide: 'https://www.acefitness.org/resources/everyone/exercise-library/222/squat-jump/',
+    lungeGuide: 'https://www.acefitness.org/resources/everyone/exercise-library/50/side-lunge/',
+    rotationGuide: 'https://www.skimble.com/exercises/48687-right-side-plank-reach-throughs-how-to-do-exercise',
+    balanceGuide: 'https://www.nhs.uk/live-well/exercise/balance-exercises/',
+    strengthGuide: 'https://www.nhs.uk/live-well/exercise/strength-exercises/',
+    warmupGuide: 'https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/',
+    neckGuide: 'https://www.nhs.uk/live-well/exercise/sitting-exercises/',
+    burton: 'https://www.burton.com/en-us/blogs/the-burton-blog/snowboarders-workout',
+    maintenance: 'https://www.burton.com/en-us/blogs/the-burton-blog/rider-maintenance-workout',
+    rei: 'https://www.rei.com/learn/expert-advice/how-to-train-for-snowboarding.html',
+    sportmaster: 'https://www.sportmaster.ru/media/articles/kak-podgotovitsya-k-gornym-lyzham-i-snoubordu/'
+  },
+  exercises: {
+    chair: ['Стульчик у стены', 'Спина у стены, стопы чуть впереди. Слегка согни колени. Чередуй короткие удержания с отдыхом.', 'wallGuide'],
+    jumpSquat: ['Приседание с паузой и выпрыгиванием', 'Сделай паузу в удобном приседе. Встань без прыжка или слегка выпрыгни и мягко приземлись.', 'jumpGuide'],
+    sideLunge: ['Боковые выпады', 'Шагни в сторону, отведи таз назад и согни колено по линии стопы. Вернись в центр. Чередуй стороны.', 'lungeGuide'],
+    sideLeft: ['Боковая планка с поворотом · левая сторона', 'Опора на левое предплечье, локоть под плечом. Проведи правую руку под корпусом и раскройся. Можно опереться на колени.', 'rotationGuide'],
+    sideRight: ['Боковая планка с поворотом · правая сторона', 'Опора на правое предплечье, локоть под плечом. Проведи левую руку под корпусом и раскройся. Можно опереться на колени.', 'rotationGuide'],
+    pushup: ['Отжимания', 'Плавно сгибай и выпрямляй руки, сохраняя корпус ровным. Можно отжиматься с колен.', 'pushupGuide'],
+    wallPush: ['Отжимания от стены', 'Поставь ладони на стену на уровне груди. Сгибай руки и плавно отталкивайся от стены.', 'strengthGuide'],
+    rest: ['Отдых', 'Восстанови дыхание и приготовься к следующему блоку.', 'warmupGuide'],
+    calves: ['Подъёмы на носки', 'Держись за устойчивую опору. Плавно поднимай пятки и медленно опускай их.', 'strengthGuide'],
+    sideSteps: ['Приставные шаги', 'Слегка согни колени. Шагни в сторону, приставь вторую ногу. Сделай несколько шагов и смени направление.', 'balanceGuide'],
+    lineWalk: ['Ходьба по линии', 'Рядом со стеной ставь пятку перед носком другой ноги. Если сложно, оставь между стопами зазор.', 'balanceGuide'],
+    march: ['Ходьба на месте', 'Шагай спокойно, слегка сгибая руки в локтях.', 'warmupGuide'],
+    neck: ['Повороты головы', 'Медленно поверни голову влево, вернись в центр и повтори вправо. Двигайся без усилия и боли.', 'neckGuide'],
+    shoulders: ['Круги плечами', 'Расслабь руки. Сделай несколько плавных кругов плечами вперёд, затем назад.', 'warmupGuide'],
+    heels: ['Шаги на пятку', 'Поочерёдно ставь пятку перед собой, направляя носок вверх. Слегка сгибай опорную ногу.', 'warmupGuide'],
+    knees: ['Подъёмы коленей', 'По очереди поднимай колени к противоположной ладони. Держи спину ровно.', 'warmupGuide'],
+    steps: ['Шаги с движением рук', 'Шагай на месте. Мягко двигай согнутыми руками в такт шагам.', 'warmupGuide'],
+    bridge: ['Ягодичный мост', 'Лёжа на спине, поставь стопы на пол и плавно поднимай таз.', 'maintenance'],
+    plank: ['Планка', 'Удерживай корпус ровно и дыши спокойно.', 'burton'],
+    balance: ['Стойка на одной ноге', 'Меняй опорную ногу. Держи устойчивую опору рядом.', 'sportmaster'],
+    hinge: ['Наклон на одной ноге', 'Плавно отводи свободную ногу назад. При необходимости держись за опору.', 'burton'],
+  },
+  circuits: {
+    warmup: { title: 'Разминка', moves: ['march', 'shoulders', 'heels', 'knees', 'steps'] },
+    legs: { title: 'Выносливость ног', moves: ['chair', 'jumpSquat', 'sideLunge', 'sideLeft', 'sideRight'] },
+    strength: { title: 'Сила корпуса и рук', moves: ['pushup', 'plank', 'sideLeft', 'sideRight', 'wallPush'] },
+    stability: { title: 'Устойчивость', moves: ['balance', 'sideSteps', 'lineWalk', 'knees', 'heels'] },
+    control: { title: 'Контроль движения', moves: ['lineWalk', 'hinge', 'balance', 'sideSteps', 'calves'] },
+    coordination: { title: 'Координация', moves: ['steps', 'lineWalk', 'knees', 'sideSteps', 'balance'] },
+    stamina: { title: 'Выносливость', moves: ['sideSteps', 'knees', 'steps', 'heels', 'march'] },
+    support: { title: 'Опора и корпус', moves: ['bridge', 'plank', 'bridge', 'sideLeft', 'sideRight'] }
+  },
+  focuses: {
+    balanced: { title: 'Выносливость и баланс', blocks: ['legs', 'strength', 'stability'] },
+    endurance: { title: 'Выносливость ног', blocks: ['legs', 'control', 'support'] },
+    strength: { title: 'Сила и выносливость', blocks: ['stamina', 'strength', 'coordination'] },
+    balance: { title: 'Баланс и устойчивость', blocks: ['stability', 'control', 'coordination'] }
+  },
+  minutes: 20,
+  levels: {
+    base: { title: 'Базовый вариант' },
+    regular: { title: 'Стандартный вариант' }
+  },
+  diagrams: {
+    chair: { head: [39, 17], pose: 'M28 8v62 M39 25v24h30v20h14 M39 32l18 9 14-1' },
+    jumpSquat: { head: [60, 11], pose: 'M60 19v21L45 59h9 M60 40l16 19h9 M60 26 42 13 M60 26l18-13 M27 55V29l-6 7 M27 29l6 7 M94 55V29l-6 7 M94 29l6 7' },
+    sideLunge: { head: [70, 18], pose: 'M69 26 55 46 21 68H11 M55 46l28 3 2 20h12 M64 33l-16 5 10 5 M64 33l12 9' },
+    sideLeft: { head: [30, 31], pose: 'M37 39l37 16 24 13h9 M43 41l-3 27H24 M43 41l10-25 M66 17q14 15-1 24l1-8 M65 41l8-2' },
+    sideRight: { head: [90, 31], pose: 'M83 39 46 55 22 68H13 M77 41l3 27h16 M77 41 67 16 M54 17Q40 32 55 41l-1-8 M55 41l-8-2' },
+    pushup: { head: [25, 38], pose: 'M33 44l55 14 12 11h9 M44 46l11 12-18 11h-9 M19 52v14l-5-5 M19 66l5-5' },
+    wallPush: { head: [44, 20], pose: 'M24 7v64 M43 27l16 17 20 25H67 M49 32 38 43 24 31 M24 26v10' },
+    rest: { head: [59, 16], pose: 'M59 24v21L48 69h10 M59 45l11 24h9 M59 31 44 47 M59 31l15 16 M85 28h14 M88 36h17' },
+    calves: { head: [57, 14], pose: 'M57 22v20l-4 19 10 8 M57 42l7 19 10 8 M57 29l14 7h15 M86 69V36h14 M31 60V41l-6 6 M31 41l6 6' },
+    sideSteps: { head: [58, 15], pose: 'M58 23v21L36 68H26 M58 44l22 24h10 M58 30l-21 7 M58 30l21 7 M80 19h23l-6-5 M103 19l-6 5' },
+    lineWalk: { head: [57, 16], pose: 'M57 24v20l-7 25h10 M57 44l7 15h10 M57 29l-26 2 M57 29l26 2 M83 62l11-12m-11 12 1-8m-1 8 8-1' },
+    recover: { head: [57, 15], pose: 'M57 23v22L44 68h10 M57 45l13 22h10 M57 30l-13 16 M57 30l15 14 M84 25h14 M87 34h17' },
+    march: { head: [58, 15], pose: 'M58 23v22l-5 24h10 M58 45l18 1-4 14h10 M58 29l-14 9-9-9 M58 29l16 7 9-8' },
+    neck: { head: [58, 28], pose: 'M58 36v8 M34 68v-9q0-12 24-15 24 3 24 15v9 M44 27q-9-9-18 1l8-1 M26 28l1-8 M72 27q9-9 18 1l-8-1 M90 28l-1-8 M53 28h-5' },
+    shoulders: { head: [60, 19], pose: 'M60 27v37 M37 62V39Q60 28 83 39v23 M27 47a12 12 0 1 1 11-21l-7 1 M38 26l-1-7 M93 47a12 12 0 1 0-11-21l7 1 M82 26l1-7' },
+    heels: { head: [49, 16], pose: 'M49 24v21l-4 12 4 12h10 M49 45l32 24 7-7 M49 30l-11 13-9 2 M49 30l13 8 10-6' },
+    knees: { head: [52, 16], pose: 'M52 24v22l-5 23h10 M52 46l23-9-2 19h8 M52 30l10 3 12 4 M52 30l-13 9-8-7' },
+    steps: { head: [57, 16], pose: 'M57 24v21L36 68H25 M57 45l18 13 3 11h10 M57 31l-17 8-11-12 M57 31l16 7 12-15' },
+    warmup: { head: [49, 18], pose: 'M49 25v20l-14 17H22 M49 45l17 9 10 16 M49 31l-13 9-9-5 M49 31l15 5 6-7' },
+    squat: { head: [69, 20], pose: 'M66 27 52 47 71 52 64 69h14 M62 33l20 5 9-2' },
+    bridge: { head: [24, 59], pose: 'M32 64h12l23-18 17 3 9 20h13 M43 62l18 7h12' },
+    plank: { head: [31, 32], pose: 'M36 40l55 8 8 20h10 M46 42l-12 24H19' },
+    balance: { head: [49, 17], pose: 'M49 25v21l-4 23h12 M49 46l17 4-9 12 M49 31 27 38 M49 31l22 7' },
+    hinge: { head: [79, 32], pose: 'M73 40l-27 4-25-10-10 3 M46 44l4 24h13 M65 41l6 17' },
+    lunge: { head: [55, 17], pose: 'M55 25v19l18 8v17h14 M55 44 43 63l-22 6h-8 M55 30l12 10' }
+  },
+  movementSeconds: 60,
+  recoverySeconds: 15,
+  restIntervalDays: 3,
+  previewSeconds: 15
+};
+
+const byId = (id) => document.getElementById(id);
+const storageKey = 'snowboard-preseason-v1';
+const progressResetVersion = 2;
+const dayMs = 86400000;
+const slopeObservations = {
+  tiredLegs: 'endurance',
+  breath: 'strength',
+  turns: 'balance',
+  unsure: 'balanced',
+  firstTrip: 'balanced'
+};
+const experienceIds = ['firstTrip', 'basics', 'confident', 'advanced'];
+const fitnessLevels = { inactive: 'base', occasional: 'base', regular: 'regular' };
+const observationIds = ['tiredLegs', 'breath', 'turns', 'unsure'];
+
+function planFocus(observations) {
+  return observations.length === 1 ? slopeObservations[observations[0]] : 'balanced';
+}
+
+function profileObservations(profile) {
+  if (Array.isArray(profile?.observations)) {
+    const exclusive = ['firstTrip', 'unsure'].find((id) => profile.observations.includes(id));
+    return exclusive ? [exclusive] : profile.observations;
+  }
+  if (profile?.goal === 'endurance') return ['tiredLegs'];
+  if (profile?.goal === 'balance') return ['turns'];
+  return [];
+}
+const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function today() {
+  const local = new Date();
+  return Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / dayMs;
+}
+
+function dateKey(day) {
+  return new Date(day * dayMs).toISOString().slice(0, 10);
+}
+
+function showError(message) {
+  byId('error').textContent = message;
+  byId('error').hidden = !message;
+}
+
+let state = { profile: null, completed: [], progressResetVersion };
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey));
+  if (stored && Array.isArray(stored.completed)) state = stored;
+} catch {
+  byId('sessionNotice').hidden = false;
+}
+
+function save(next) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(next));
+    byId('sessionNotice').hidden = true;
+  } catch {
+    // Some mobile file viewers allow scripts but deny access to local storage.
+    byId('sessionNotice').hidden = false;
+  }
+  state = next;
+  showError('');
+  return true;
+}
+
+function show(screen) {
+  byId('appTitle').hidden = screen === 'timerPanel';
+  for (const id of ['survey', 'plan', 'workout', 'timerPanel']) byId(id).hidden = id !== screen;
+}
+
+function schedule(profile) {
+  const days = [];
+  for (let day = profile.start; day < profile.end; day += training.restIntervalDays) days.push(day);
+  return days;
+}
+
+const tripDate = byId('tripDate');
+
+function tripDateError(end, current) {
+  if (!Number.isFinite(end)) return 'Выбери месяц или день выезда';
+  if (end <= current) return 'Выбери дату выезда позже сегодняшнего дня';
+  if (end > current + 366) return 'Выбери дату выезда в пределах ближайших 366 дней';
+  return '';
+}
+
+const tripMonth = byId('tripMonth');
+const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function dateOption(value, label) {
+  const option = document.createElement('option');
+  option.value = value;
+  option.textContent = label;
+  return option;
+}
+
+let monthOnly = false;
+let monthKeys = [];
+
+function monthBounds(key) {
+  const [year, month] = key.split('-').map(Number);
+  return [Date.UTC(year, month - 1, 1) / dayMs, Date.UTC(year, month, 1) / dayMs];
+}
+
+function monthDeadline() {
+  const [, next] = monthBounds(tripMonth.value);
+  return Math.min(next - 1, today() + 366);
+}
+
+function showSelection() {
+  const exact = tripDate.value;
+  byId('monthOnly').hidden = monthOnly;
+  byId('tripHelp').textContent = exact ? 'Выбранная дата' : monthOnly
+    ? 'Выбран месяц выезда' : 'Выбери месяц сверху или нажми на точный день.';
+  const selected = byId('tripSelection');
+  const hint = byId('tripHint');
+  if (exact) {
+    const end = Date.parse(exact) / dayMs;
+    selected.textContent = dateFormat.format(end * dayMs);
+    hint.textContent = countdown(end, today(), [], []).split('.')[0];
+  } else if (monthOnly) {
+    selected.textContent = monthFormat.format(Date.parse(tripMonth.value + '-01'));
+    hint.textContent = 'План по ' + shortDate.format(monthDeadline() * dayMs) + ' включительно. День можно уточнить позже.';
+  } else {
+    selected.textContent = '';
+    hint.textContent = '';
+  }
+}
+
+function renderCalendar() {
+  const [first, next] = monthBounds(tripMonth.value);
+  const current = today();
+  byId('prevMonth').disabled = tripMonth.value === monthKeys[0];
+  byId('nextMonth').disabled = tripMonth.value === monthKeys[monthKeys.length - 1];
+  const buttons = [];
+  for (let day = first; day < next; day++) {
+    const button = document.createElement('button');
+    const key = dateKey(day);
+    button.type = 'button';
+    button.textContent = String(day - first + 1);
+    button.disabled = day <= current || day > current + 366;
+    button.setAttribute('aria-label', dateFormat.format(day * dayMs));
+    button.setAttribute('aria-pressed', String(key === tripDate.value));
+    if (day === first) button.style.gridColumnStart = (new Date(first * dayMs).getUTCDay() + 6) % 7 + 1;
+    button.onclick = () => {
+      tripDate.value = key;
+      monthOnly = false;
+      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+      showError('');
+      showSelection();
+    };
+    buttons.push(button);
+  }
+  const grid = byId('tripDays');
+  grid.textContent = '';
+  for (const button of buttons) grid.append(button);
+  showSelection();
+}
+
+function populateMonths(profile) {
+  const current = today();
+  const first = new Date((current + 1) * dayMs);
+  const months = [];
+  let timestamp = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1);
+  while (timestamp <= (current + 366) * dayMs) {
+    const date = new Date(timestamp);
+    months.push(dateOption(date.toISOString().slice(0, 7), monthFormat.format(date)));
+    timestamp = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
+  }
+  monthKeys = months.map(option => option.value);
+  tripMonth.textContent = '';
+  for (const option of months) tripMonth.append(option);
+  monthOnly = monthKeys.includes(profile?.tripMonth);
+  const saved = !monthOnly && profile && !profile.tripMonth && !tripDateError(profile.end, current)
+    ? dateKey(profile.end) : '';
+  tripMonth.value = monthOnly ? profile.tripMonth : saved.slice(0, 7) || monthKeys[0];
+  tripDate.value = saved;
+  renderCalendar();
+}
+
+function chooseMonth() {
+  tripDate.value = '';
+  monthOnly = true;
+  showError('');
+  renderCalendar();
+}
+
+function moveMonth(offset) {
+  const target = monthKeys[monthKeys.indexOf(tripMonth.value) + offset];
+  if (!target) return;
+  tripMonth.value = target;
+  chooseMonth();
+}
+
+tripMonth.onchange = chooseMonth;
+byId('monthOnly').onclick = chooseMonth;
+byId('prevMonth').onclick = () => moveMonth(-1);
+byId('nextMonth').onclick = () => moveMonth(1);
+
+function showSurvey() {
+  const { profile } = state;
+  populateMonths(profile);
+  const observations = profileObservations(profile);
+  const experience = profile?.experience ?? (observations.includes('firstTrip') ? 'firstTrip' : '');
+  byId('home').checked = true;
+  const fitness = profile?.fitness ?? (profile?.level === 'regular' ? 'regular' : '');
+  for (const id of experienceIds) byId(id).checked = id === experience;
+  for (const id of Object.keys(fitnessLevels)) byId(id).checked = id === fitness;
+  for (const id of observationIds) byId(id).checked = observations.includes(id);
+  byId('observations').hidden = experience === 'firstTrip';
+  byId('cancel').hidden = !profile;
+  show('survey');
+}
+
+const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+function showWeeks(profile, dates, current) {
+  const weeks = new Map();
+  for (let start = profile.start; start < profile.end; start += 7) {
+    weeks.set(start, []);
+  }
+  for (const day of dates) {
+    const start = profile.start + Math.floor((day - profile.start) / 7) * 7;
+    weeks.get(start).push(day);
+  }
+  const sections = [];
+  for (const [start, sessions] of weeks) {
+    const section = document.createElement('details');
+    const end = Math.min(start + 6, profile.end - 1);
+    section.open = start <= current && current <= end;
+    section.className = section.open ? 'week current' : 'week';
+    const title = document.createElement('summary');
+    const name = document.createElement('strong');
+    name.textContent = 'Неделя ' + (sections.length + 1);
+    const range = document.createElement('small');
+    range.textContent = typeof shortDate.formatRange === 'function'
+      ? shortDate.formatRange(start * dayMs, end * dayMs)
+      : shortDate.format(start * dayMs) + ' – ' + shortDate.format(end * dayMs);
+    const total = document.createElement('small');
+    total.textContent = sessions.length ? 'Тренировок: ' + sessions.length : 'Отдых';
+    const heading = document.createElement('span');
+    heading.append(name, range);
+    title.append(heading, total);
+    const list = document.createElement('ul');
+    for (const day of sessions) {
+      const row = document.createElement('li');
+      let status = 'Запланировано';
+      if (state.completed.includes(day)) status = 'Выполнено';
+      else if (day === current) status = 'Сегодня';
+      else if (day < current) status = 'Пропущено';
+      if (state.completed.includes(day)) row.className = 'done';
+      const date = document.createElement('span');
+      date.textContent = shortDate.format(day * dayMs) + ' · ' + training.minutes + ' мин';
+      const label = document.createElement('span');
+      label.textContent = status;
+      row.append(date, label);
+      list.append(row);
+    }
+    section.append(title);
+    if (sessions.length) section.append(list);
+    else section.append('До выезда больше нет тренировок.');
+    sections.push(section);
+  }
+  byId('weeks').replaceChildren(...sections);
+}
+
+const plurals = new Intl.PluralRules('ru');
+
+function countdown(end, current, dates, completed, approximate = false) {
+  const days = end - current;
+  if (approximate && days <= 0) return 'Период подготовки завершён.';
+  if (days < 0) return 'Дата первого выезда прошла.';
+  if (days === 0) return 'Сегодня первый выезд!';
+  const remaining = dates.filter(day => day >= current && !completed.includes(day)).length;
+  const dayWord = { one: 'день', few: 'дня', many: 'дней' }[plurals.select(days)];
+  const form = plurals.select(remaining);
+  const workoutWord = { one: 'тренировка', few: 'тренировки', many: 'тренировок' }[form];
+  const verb = form === 'one' ? 'Осталась' : 'Осталось';
+  const period = approximate
+    ? 'План по ' + shortDate.format((end - 1) * dayMs) + ' включительно'
+    : `До первого выезда — ${days} ${dayWord}`;
+  return `${period}. ${verb} ${remaining} ${workoutWord}.`;
+}
+
+function showPlan() {
+  const { profile, completed } = state;
+  const dates = schedule(profile);
+  const numberDone = dates.filter((day) => completed.includes(day)).length;
+  const focus = training.focuses[planFocus(profileObservations(profile))];
+  const level = training.levels[profile.level];
+  const current = today();
+  byId('summary').textContent = focus.title + ' · Дома · ' + level.title;
+  byId('departure').textContent = profile.tripMonth
+    ? 'Выезд: ' + monthFormat.format(Date.parse(profile.tripMonth + '-01'))
+    : 'Выезд ' + dateFormat.format(profile.end * dayMs);
+  byId('progressBar').max = dates.length;
+  byId('progressBar').value = numberDone;
+  byId('progressLabel').textContent = 'Выполнено ' + numberDone + ' из ' + dates.length;
+  byId('countdown').textContent = countdown(profile.end, current, dates, completed, Boolean(profile.tripMonth));
+  const planned = dates.includes(current);
+  const done = completed.includes(current);
+  byId('openWorkout').hidden = !planned || done;
+  byId('undoToday').hidden = !planned || !done;
+  const upcoming = dates.find((day) => day > current);
+  const title = byId('todayText');
+  const hint = byId('todayHint');
+  if (planned && !done) {
+    title.textContent = focus.title;
+    hint.textContent = training.minutes + ' мин';
+  } else {
+    title.textContent = planned ? 'Тренировка выполнена' : 'Сегодня отдых';
+    hint.textContent = upcoming === undefined
+      ? 'Все занятия по расписанию позади.'
+      : 'Следующая тренировка — ' + shortDate.format(upcoming * dayMs) + '.';
+  }
+  showWeeks(profile, dates, current);
+  show('plan');
+}
+
+let workoutDay;
+let remaining;
+let deadline;
+let ticker;
+let stages;
+let timeline;
+let segmentIndex;
+let pausedAt;
+let totalSeconds;
+
+function stopTimer() {
+  clearInterval(ticker);
+  ticker = undefined;
+}
+
+function makeExerciseCard(id, prefix = '', duration = '', linkToSource = true) {
+  const [name, instruction, source] = training.exercises[id];
+  const { head, pose } = training.diagrams[id];
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" rx="12" fill="#10191d"/><path d="M12 72h96" stroke="#607576"/><circle cx="' + head[0] + '" cy="' + head[1] + '" r="6" fill="#c9fc94"/><path d="' + pose + '" fill="none" stroke="#c9fc94" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const picture = document.createElement('img');
+  picture.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  picture.alt = '';
+  const text = document.createElement('div');
+  const label = document.createElement(linkToSource ? 'a' : 'strong');
+  if (linkToSource) {
+    label.href = training.sources[source];
+    label.target = '_blank';
+    label.rel = 'noopener noreferrer';
+  }
+  label.textContent = prefix + name + duration;
+  const hint = document.createElement('small');
+  hint.textContent = instruction;
+  text.append(label, hint);
+  return [picture, text];
+}
+
+function formatTime(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function buildTimeline() {
+  const segments = [];
+  for (const [index, stage] of stages.entries()) {
+    if (index > 0) {
+      segments.push({ id: 'rest', seconds: training.recoverySeconds, phase: 'Перерыв между блоками' });
+    }
+    for (const [position, id] of stage.moves.entries()) {
+      segments.push({
+        id, seconds: training.movementSeconds,
+        phase: stage.title + ' · ' + (position + 1) + ' из ' + stage.moves.length
+      });
+    }
+  }
+  totalSeconds = 0;
+  for (const segment of segments) {
+    totalSeconds += segment.seconds;
+    segment.end = totalSeconds;
+  }
+  return segments;
+}
+
+function showStage() {
+  const stage = timeline[segmentIndex];
+  const next = timeline[segmentIndex + 1];
+  byId('phase').textContent = stage.phase;
+  byId('activeExercise').replaceChildren(...makeExerciseCard(stage.id, '', '', false));
+  const preview = byId('nextExercise');
+  if (next) {
+    preview.replaceChildren(...makeExerciseCard(next.id, 'Дальше: ', ' · ' + formatTime(next.seconds), false));
+  } else {
+    preview.replaceChildren('Последнее упражнение. Затем отметь тренировку.');
+  }
+  byId('blockHint').hidden = stage.id === 'rest';
+}
+
+function setPaused(paused) {
+  const pause = byId('pause');
+  pause.className = paused ? 'paused' : '';
+  pause.title = paused ? 'Продолжить' : 'Пауза';
+  pause.setAttribute('aria-label', pause.title);
+}
+
+function paintTimer(elapsedMs) {
+  const elapsed = Math.floor(elapsedMs / 1000);
+  const index = timeline.findIndex(segment => elapsed < segment.end);
+  if (index === -1) {
+    stopTimer();
+    segmentIndex = -1;
+    byId('phase').textContent = 'Тренировка завершена';
+    byId('timerValue').textContent = '0:00';
+    byId('timerControls').hidden = true;
+    byId('stopWorkout').textContent = 'К плану без отметки';
+    byId('activeExercise').replaceChildren();
+    byId('nextExercise').hidden = true;
+    byId('blockHint').hidden = true;
+    byId('complete').focus();
+    return;
+  }
+  if (index !== segmentIndex) {
+    segmentIndex = index;
+    showStage();
+  }
+  const stage = timeline[index];
+  remaining = stage.end - elapsed;
+  byId('timerValue').textContent = formatTime(remaining);
+  byId('rewind').disabled = elapsedMs <= 0;
+  const preview = byId('nextExercise');
+  preview.hidden = false;
+  preview.className = remaining <= training.previewSeconds ? 'exercise-card' : 'exercise-card compact';
+}
+
+function elapsedTime() {
+  return ticker === undefined ? pausedAt : Math.max(0, totalSeconds * 1000 - (deadline - Date.now()));
+}
+
+function tick() {
+  paintTimer(elapsedTime());
+}
+
+function pauseTimer() {
+  pausedAt = elapsedTime();
+  stopTimer();
+  setPaused(true);
+  paintTimer(pausedAt);
+}
+
+function runTimer() {
+  deadline = Date.now() + totalSeconds * 1000 - pausedAt;
+  ticker = setInterval(tick, 250);
+  setPaused(false);
+  paintTimer(pausedAt);
+}
+
+function seek(seconds) {
+  if (byId('timerPanel').hidden || byId('timerControls').hidden) return;
+  const target = Math.max(0, Math.min(totalSeconds * 1000, elapsedTime() + seconds * 1000));
+  if (ticker === undefined) pausedAt = target;
+  else deadline = Date.now() + totalSeconds * 1000 - target;
+  paintTimer(target);
+}
+
+function showWorkout() {
+  const { profile } = state;
+  workoutDay = today();
+  if (!schedule(profile).includes(workoutDay) || state.completed.includes(workoutDay)) {
+    showPlan();
+    return;
+  }
+  const focus = training.focuses[planFocus(profileObservations(profile))];
+  const level = training.levels[profile.level];
+  stopTimer();
+  stages = ['warmup', ...focus.blocks].map(key => training.circuits[key]);
+  byId('workoutTitle').textContent = focus.title;
+  byId('workoutMeta').textContent = training.minutes + ' мин · Дома · ' + level.title;
+  const items = stages.map(({ title, moves }) => {
+    const item = document.createElement('details');
+    item.className = 'workout-block';
+    const summary = document.createElement('summary');
+    const label = document.createElement('strong');
+    label.textContent = title;
+    const duration = document.createElement('small');
+    duration.textContent = moves.length * training.movementSeconds / 60 + ' мин';
+    summary.append(label, duration);
+    item.append(summary);
+    for (const move of moves) {
+      const row = document.createElement('div');
+      row.className = 'exercise-card circuit-move';
+      row.append(...makeExerciseCard(move, '', ' · 1 мин'));
+      item.append(row);
+    }
+    return item;
+  });
+  byId('exercises').replaceChildren(...items);
+  byId('complete').hidden = true;
+  byId('markWorkout').hidden = false;
+  show('workout');
+}
+
+byId('edit').onclick = showSurvey;
+byId('cancel').onclick = showPlan;
+for (const id of experienceIds) {
+  byId(id).onchange = () => {
+    byId('observations').hidden = byId('firstTrip').checked;
+  };
+}
+for (const id of observationIds) {
+  byId(id).onchange = () => {
+    if (!byId(id).checked) return;
+    if (id === 'unsure') {
+      for (const other of observationIds) {
+        if (other !== id) byId(other).checked = false;
+      }
+    } else {
+      byId('unsure').checked = false;
+    }
+  };
+}
+byId('surveyForm').onsubmit = (event) => {
+  event.preventDefault();
+  const experience = experienceIds.find((id) => byId(id).checked);
+  const fitness = Object.keys(fitnessLevels).find((id) => byId(id).checked);
+  const level = fitnessLevels[fitness];
+  const observations = experience === 'firstTrip' ? ['firstTrip'] : observationIds.filter((id) => byId(id).checked);
+  const current = today();
+  // The schedule excludes its upper bound. An approximate month includes its last available day.
+  const end = monthOnly ? monthDeadline() + 1 : Date.parse(tripDate.value) / dayMs;
+  const dateError = tripDateError(monthOnly ? end - 1 : end, current);
+  if (dateError) {
+    showError(dateError);
+    return;
+  }
+  if (!experience || !level || observations.length === 0) {
+    showError('Укажи опыт катания и частоту тренировок. Если уже катаешься, выбери хотя бы один ответ о прошлом сезоне.');
+    return;
+  }
+  const start = state.profile?.end > current ? state.profile.start : current;
+  if (save({ ...state, profile: { experience, fitness, level, location: 'home', observations, start, end, tripMonth: monthOnly ? tripMonth.value : null } })) showPlan();
+};
+byId('openWorkout').onclick = showWorkout;
+byId('undoToday').onclick = () => {
+  const current = today();
+  if (byId('plan').hidden || byId('undoToday').hidden) return;
+  if (!state.completed.includes(current) || !schedule(state.profile).includes(current)) {
+    showPlan();
+    return;
+  }
+  if (!confirm('Снять отметку за сегодня и снова открыть доступ к тренировке?')) return;
+  const completed = state.completed.filter(day => day !== current);
+  if (save({ ...state, completed })) showPlan();
+};
+byId('startTimer').onclick = () => {
+  if (byId('workout').hidden) return;
+  show('timerPanel');
+  byId('stopWorkout').textContent = 'Остановить и вернуться к плану';
+  timeline = buildTimeline();
+  segmentIndex = -1;
+  pausedAt = 0;
+  byId('timerControls').hidden = false;
+  byId('complete').hidden = false;
+  runTimer();
+  byId('pause').focus();
+  window.scrollTo(0, 0);
+};
+byId('rewind').onclick = () => seek(-10);
+byId('forward').onclick = () => seek(10);
+byId('pause').onclick = () => {
+  if (byId('timerPanel').hidden || byId('timerControls').hidden) return;
+  if (ticker === undefined) runTimer();
+  else pauseTimer();
+};
+
+function recordWorkout() {
+  if ((byId('workout').hidden && byId('timerPanel').hidden) || state.completed.includes(workoutDay)) return;
+  const completed = [...state.completed, workoutDay];
+  if (save({ ...state, completed })) {
+    stopTimer();
+    showPlan();
+  }
+}
+byId('complete').onclick = () => {
+  if (byId('timerPanel').hidden || byId('complete').hidden) return;
+  if (segmentIndex !== -1) {
+    const running = ticker !== undefined;
+    if (running) pauseTimer();
+    if (!confirm('Завершить тренировку сейчас и отметить её как выполненную?')) {
+      if (running && segmentIndex !== -1) runTimer();
+      return;
+    }
+  }
+  recordWorkout();
+};
+byId('markWorkout').onclick = () => {
+  if (!byId('workout').hidden && !byId('markWorkout').hidden && confirm('Отметить сегодняшнюю тренировку как выполненную?')) recordWorkout();
+};
+byId('stopWorkout').onclick = () => {
+  if (byId('timerPanel').hidden) return;
+  if (segmentIndex !== -1 && !confirm('Остановить тренировку? При следующем запуске таймер начнётся заново.')) return;
+  stopTimer();
+  showPlan();
+};
+byId('back').onclick = () => {
+  stopTimer();
+  showPlan();
+};
+
+if (state.progressResetVersion !== progressResetVersion) {
+  save({ ...state, completed: [], progressResetVersion });
+}
+if (state.profile) showPlan();
+else showSurvey();
+byId('startupNotice').hidden = true;
+byId('surveyForm').hidden = false;
+
+</script>
+</body>
+</html>
