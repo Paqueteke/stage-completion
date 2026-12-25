@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Подготовка к сезону</title>
 <style>
@@ -17,21 +17,14 @@ section { padding: clamp(16px, 5vw, 28px); border: 1px solid #394d51; border-rad
 .muted, small { color: #b6c8c8; }
 label { display: block; margin-top: 16px; }
 input, select, button { font: inherit; }
-.trip-calendar { margin-top: 12px; padding: clamp(8px, 3vw, 16px); background: #10191d; border-radius: 14px; }
-.trip-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
-.trip-nav button, .trip-days button, #monthOnly { margin: 0; padding: 0; background: transparent; color: inherit; min-height: 44px; }
-.trip-nav button { font-size: 1.65rem; font-weight: 400; }
-#tripMonth { width: 100%; min-width: 0; padding: 8px 0; font-weight: 650; color: inherit; background: #10191d; border: 0; cursor: pointer; text-align: center; min-height: 44px; }
-.trip-days, .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
-.weekdays { margin: 12px 0 6px; font-size: .85rem; color: #b6c8c8; }
-.trip-days button { font-weight: 500; border-radius: 8px; font-variant-numeric: tabular-nums; }
-.trip-calendar button:disabled { color: #738284; cursor: default; }
-.trip-days button[aria-pressed=true] { background: #c9fc94; color: #142213; }
-.trip-calendar button:enabled:hover { box-shadow: inset 0 0 0 1px #c9fc94; }
-.trip-result { border-top: 1px solid #394d51; margin-top: 12px; padding-top: 14px; }
-.trip-result strong { display: block; margin: 5px 0; font-size: 1.1rem; }
-#tripHint { margin: 6px 0 0; color: #c9fc94; font-size: .95rem; }
-#monthOnly { text-align: left; width: auto; font-size: .93rem; text-decoration: underline; text-underline-offset: 3px; color: #c9fc94; }
+.trip-mode { display: flex; padding: 4px; background: #10191d; margin: 12px 0; border-radius: 12px; }
+.trip-mode button { margin: 0; min-height: 44px; padding: 8px; color: #b6c8c8; background: transparent; font-size: .94rem; }
+.trip-mode button[aria-pressed=true] { color: #142213; background: #c9fc94; }
+.trip-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, .55fr); gap: 10px; }
+.trip-fields select { width: 100%; min-width: 0; min-height: 48px; border: 1px solid #607576; border-radius: 10px; background: #10191d; color: inherit; padding: 9px; font-size: max(1rem,16px); }
+.trip-fields.month-only { grid-template-columns: 1fr; }
+#tripHint { margin: 8px 0 0; color: #b6c8c8; font-size: .9rem; }
+@media (max-width: 370px) { .trip-fields { grid-template-columns: 1fr; } }
 fieldset { margin: 16px 0 0; padding: 0; border: 0; }
 legend { padding: 0; font-weight: 650; }
 .choice {
@@ -43,29 +36,30 @@ legend { padding: 0; font-weight: 650; }
   position: absolute; width: 1px; height: 1px; margin: 0;
   clip-path: inset(50%); overflow: hidden; white-space: nowrap;
 }
-#multiHelp { margin: 6px 0 12px; color: #c9fc94; font-size: .92rem; }
 #observations .choice { padding: 0; border: 0; }
 #observations .choice span {
   width: 100%; display: flex; align-items: center; gap: 12px;
   min-height: 46px; padding: 10px 12px; border: 1px solid #607576; border-radius: 10px;
 }
-#observations .choice span::after {
-  content: ''; margin-left: auto; flex: 0 0 18px; height: 18px;
-  border: 1.5px solid #9db1b2; border-radius: 5px;
+#observations .choice span::before {
+  content: ''; flex: 0 0 18px; height: 18px; border: 1.5px solid #9db1b2;
+  border-radius: 5px; text-align: center; font-size: 15px; line-height: 18px; font-weight: 800;
 }
 #observations input:checked + span {
-  border-color: #c9fc94; color: #c9fc94; background: #233a32;
-  box-shadow: inset 0 0 0 1px currentColor;
+  border-color: #c9fc94; color: #c9fc94; background: #233a32; box-shadow: inset 0 0 0 1px currentColor;
 }
-#observations input:checked + span::after {
-  content: '✓'; text-align: center; font-weight: 800; font-size: 15px;
-  line-height: 18px; background: #c9fc94; color: #142213; border-color: #c9fc94;
+#observations .choice input:checked + span::before {
+  content: '✓'; background: #c9fc94; color: #142213; border-color: #c9fc94;
 }
-#observations .choice:last-child { margin-top: 16px; }
 #observations .choice:has(input:checked) { box-shadow: none; }
+#unsure {
+  display: block; width: fit-content; min-height: 44px; margin: 0;
+  padding: 6px 0; background: transparent; border: 0; text-align: left;
+  color: #a7bbbc; font-size: .9rem; font-weight: 400;
+}
+#unsure[aria-pressed="true"] { color: #dce9e7; text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { #unsure:hover { color: #dce9e7; } }
 #surveyForm[hidden], #startupNotice[hidden] { display: none; }
-#tripMonth { font-size: max(16px, 1rem); }
-.trip-nav button, .trip-days button, #monthOnly { touch-action: manipulation; }
 .choice-copy { display: grid; gap: 3px; min-width: 0; }
 .choice-copy small { line-height: 1.4; }
 @media (hover: hover) {
@@ -165,16 +159,68 @@ main:has(#timerPanel:not([hidden])) { margin-block: clamp(12px, 4vh, 36px); }
   #activeExercise small, #nextExercise small { font-size: .85rem; }
 }
 #error { color: #ffc0ac; }
+[hidden] { display: none !important; }
+body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+#bottomNav:not([hidden]) {
+  position: fixed; bottom: 0; inset-inline: 0; z-index: 3; margin: auto;
+  width: min(100%, 560px); display: grid; grid-template-columns: 1fr 1.15fr 1.25fr 1fr;
+  border-top: 1px solid #455b5e; background: #132125; padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+}
+#bottomNav button { min-width: 0; padding: 6px 0; margin: 0; min-height: 58px; display: grid;
+  justify-items: center; gap: 4px; font-size: clamp(.75rem, 3vw, .83rem); font-weight: 590;
+  color: #b6c8c8; background: transparent; border: 0; }
+#bottomNav button[aria-current=page] { color: #c9fc94; background: #233a32; }
+#bottomNav button:disabled { opacity: .52; cursor: default; }
+#bottomNav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+#plan, #profile { --line: #394d51; --accent: #c9fc94; --quiet: #b6c8c8; }
+#plan .today { padding: 0; border: 0; background: transparent; }
+#plan .plan-stats { margin: 20px 0 0; }
+#plan .week summary { min-height: 57px; padding-inline: 0; }
+#plan .week summary > small { font-size: .84rem; white-space: nowrap; }
+#plan .week li { font-size: .92rem; }
+#plan .week li span:last-child { font-size: .85rem; }
+#plan .week summary strong { font-size: 1rem; }
+#summary { line-height: 1.45; }
+#profile h3 { margin: 20px 0 6px; border-top: 1px solid var(--line); padding-top: 18px; }
+#profile p, .workout-intro { line-height: 1.45; font-size: .95rem; }
+#profile .choice span { display: flex; align-items: center; gap: 10px; }
+#profile .choice span::before { content: ''; width: 17px; height: 17px; border: 1px solid var(--quiet); border-radius: 4px; flex-shrink: 0; }
+#profile input:checked + span::before { content: '✓'; background: var(--accent); color: #142213; text-align: center; font-weight: 750; line-height: 17px; }
+#exercises .move-info { flex: 1; min-width: 0; }
+#exercises .move-info summary { min-height: 44px; padding: 8px 2px; font-weight: 630; line-height: 1.4; color: #eef5f2; }
+#exercises .move-info summary::after { width: 6px; height: 6px; transform: rotate(45deg); }
+#exercises .move-info[open] summary::after { transform: rotate(225deg); }
+#exercises .move-info small { line-height: 1.45; }
+#exercises .move-info a { display: inline-block; font-size: .87rem; padding: 10px 0; }
+#exercises .circuit-move { margin-bottom: 10px; }
+#exercises .circuit-move img { align-self: flex-start; }
+@media (max-width: 400px) {
+  main { margin-top: 20px; }
+  #plan .week summary { gap: 8px; flex-wrap: wrap; }
+  #plan .week summary > small { font-size: .79rem; }
+  #plan .week li { gap: 4px 8px; }
+  #exercises .circuit-move img { width: 52px; }
+}
+#introToday, #prepNote { margin: 10px 0 0; font-size: .94rem; }
+#plan #todayPanel[hidden] + .plan-stats { margin-top: 0; }
+#programPanel h2 { margin: 24px 0 4px; font-size: 1.24rem; }
+
+@media (max-width: 360px) {
+  #bottomNav:not([hidden]) { grid-template-columns: .85fr 1.2fr 1.3fr .9fr; }
+}
+@media (max-height: 800px) {
+  #activeExercise img { width: 104px; }
+  #timerValue { font-size: 3.4rem; margin-block: 4px; }
+  #timerPanel { padding-block: 12px; }
+}
 </style>
-
-
 </head>
 <body>
 <main>
 <p id="sessionNotice" role="status" class="health-note" hidden>Данные доступны только в этой вкладке. При перезагрузке ответы и отметки могут пропасть.</p>
-<h1 id="appTitle">Подготовка к сезону</h1>
+<h1 id="appTitle">Подготовка к сезону на сноуборде</h1>
 <section id="survey">
-<h2>Твоя подготовка</h2>
+<p class="muted">Подберём домашние тренировки по 20 минут с учётом твоей формы и даты выезда.</p>
 <p class="health-note">План не учитывает травмы и ограничения по здоровью. Если есть ограничения или сомнения, обсуди нагрузку с врачом до начала занятий.</p>
 <div id="startupNotice" role="status">
 <p>Если опрос не появился, открой мини-апп по ссылке в Safari. В предпросмотре HTML-файла календарь и кнопки могут не работать.</p>
@@ -200,43 +246,36 @@ main:has(#timerPanel:not([hidden])) { margin-block: clamp(12px, 4vh, 36px); }
 <label class="choice gym"><input type="radio" name="location" value="gym" id="gym" disabled> Спортзал <small>Soon</small></label>
 </div>
 </fieldset>
-<fieldset id="observations" aria-describedby="multiHelp">
+<fieldset id="observations">
 <legend>Что мешало тебе на склоне в прошлом сезоне?</legend>
-<p id="multiHelp">Можно выбрать несколько вариантов</p>
 <label class="choice"><input type="checkbox" id="tiredLegs"><span>Быстро уставали ноги</span></label>
 <label class="choice"><input type="checkbox" id="breath"><span>Не хватало выносливости, приходилось часто останавливаться, чтобы отдышаться</span></label>
 <label class="choice"><input type="checkbox" id="turns"><span>Было сложно сохранять равновесие в поворотах</span></label>
-<label class="choice"><input type="checkbox" id="unsure"><span>Пока не знаю</span></label>
+<button type="button" id="unsure" aria-pressed="false">Пока не знаю</button>
 </fieldset>
 <fieldset>
-<legend>Дата первого выезда</legend>
-<div class="trip-calendar">
-<div class="trip-nav">
-<button id="prevMonth" type="button" aria-label="Предыдущий месяц">‹</button>
-<select id="tripMonth" aria-label="Месяц и год выезда" aria-describedby="tripHelp"></select>
-<button id="nextMonth" type="button" aria-label="Следующий месяц">›</button>
+<legend>Когда планируешь первый выезд на склон в этом сезоне?</legend>
+<div class="trip-mode" role="group" aria-label="Точность даты выезда">
+<button id="exactMode" type="button" aria-pressed="true">Точная дата</button>
+<button id="monthOnly" type="button" aria-pressed="false">Только месяц</button>
 </div>
-<div class="weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
-<div id="tripDays" class="trip-days" role="group" aria-label="Дни месяца"></div>
-<input id="tripDate" type="hidden">
-<div class="trip-result" aria-live="polite">
-<small id="tripHelp">Выбери месяц сверху или нажми на точный день.</small>
-<strong id="tripSelection"></strong>
-<p id="tripHint"></p>
+<div class="trip-fields" id="tripFields">
+<select id="tripMonth" aria-label="Месяц и год выезда" required></select>
+<select id="tripDate" aria-label="День выезда" required></select>
 </div>
-<button id="monthOnly" type="button">Выбрать только этот месяц</button>
-</div>
+<p id="tripHint" role="status"></p>
 </fieldset>
-<button type="submit">Получить план</button>
+<button type="submit">Составить план</button>
 <button id="cancel" class="secondary" type="button" hidden>Вернуться к плану</button>
 </form>
 </section>
 <section id="plan" hidden>
-<div class="today">
+<div class="today" id="todayPanel">
 <h2>Задание на сегодня</h2>
 <p id="todayText"></p>
 <p id="todayHint"></p>
-<button id="openWorkout" type="button">Открыть задание</button>
+<p id="introToday" class="muted">Перед стартом посмотри упражнения. Таймер подскажет, когда менять движение.</p>
+<button id="openWorkout" type="button">Посмотреть тренировку</button>
 <button id="undoToday" class="secondary" type="button" hidden>Отменить отметку за сегодня</button>
 </div>
 <div class="plan-stats" role="status">
@@ -244,14 +283,29 @@ main:has(#timerPanel:not([hidden])) { margin-block: clamp(12px, 4vh, 36px); }
 <progress id="progressBar" aria-label="Прогресс тренировок"></progress>
 <p id="countdown" class="muted"></p>
 </div>
-<h3>Программа по неделям</h3>
+<div id="programPanel" hidden>
+<h2>По неделям</h2>
 <p id="summary" class="muted"></p>
 <div id="weeks"></div>
+</div>
+<button id="viewProgram" class="secondary" type="button">Программа по неделям</button>
+</section>
+<section id="profile" hidden>
+<h2>Моя подготовка</h2>
+<p id="profileInfo" class="muted"></p>
+<h3>Настройки тренировки</h3>
+<label class="choice"><input id="prepareToggle" type="checkbox"><span>10 секунд на подготовку перед стартом</span></label>
+<p class="muted">Настройка действует со следующего запуска таймера.</p>
+<h3>Опрос</h3>
+<p id="profileTrip"></p>
+<p class="muted">Можно заново пройти опрос и пересчитать программу. Отметки за прошедшие занятия сохранятся.</p>
 <button id="edit" class="secondary" type="button">Изменить ответы</button>
 </section>
 <section id="workout" hidden>
 <h2 id="workoutTitle"></h2>
 <p id="workoutMeta" class="muted"></p>
+<p id="prepNote" class="muted"></p>
+<p class="workout-intro">Раскрой блок и нажми на название упражнения, чтобы посмотреть технику. Затем запусти таймер.</p>
 <div id="exercises"></div>
 <p class="health-note">Выбирай комфортный темп. Если появится боль или станет плохо, сразу остановись.</p>
 <button id="startTimer" type="button">Запустить таймер</button>
@@ -280,6 +334,13 @@ main:has(#timerPanel:not([hidden])) { margin-block: clamp(12px, 4vh, 36px); }
 </section>
 <p id="error" role="alert" hidden></p>
 </main>
+<nav id="bottomNav" aria-label="Разделы приложения" hidden>
+<button id="navToday" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 15l3 3 5-5"/></svg>Сегодня</button>
+<button id="navProgram" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h3v3H4z M11 6.5h9 M4 11h3v3H4z M11 12.5h9 M4 17h3v3H4z M11 18.5h9"/></svg>Программа</button>
+<button id="navExercise" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6 M12 2v3 M18 7l2-2 M12 9v5l3 2 M12 5a8 8 0 1 1 0 16 8 8 0 1 1 0-16"/></svg>Упражнение</button>
+<button id="navProfile" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M4 21v-2a8 6 0 0 1 16 0v2"/></svg>Профиль</button>
+</nav>
+
 <script>
 const training = {
   sources: {
@@ -298,6 +359,8 @@ const training = {
     sportmaster: 'https://www.sportmaster.ru/media/articles/kak-podgotovitsya-k-gornym-lyzham-i-snoubordu/'
   },
   exercises: {
+    squat: ['Обычные приседания', 'Поставь стопы на ширине плеч. Плавно согни колени до комфортной глубины и выпрямись, оставляя пятки на полу.', 'strengthGuide'],
+    prepare: ['Подготовка', 'Освободи место вокруг себя. Начни со спокойной ходьбы, когда отсчёт закончится.', 'warmupGuide'],
     chair: ['Стульчик у стены', 'Спина у стены, стопы чуть впереди. Слегка согни колени. Чередуй короткие удержания с отдыхом.', 'wallGuide'],
     jumpSquat: ['Приседание с паузой и выпрыгиванием', 'Сделай паузу в удобном приседе. Встань без прыжка или слегка выпрыгни и мягко приземлись.', 'jumpGuide'],
     sideLunge: ['Боковые выпады', 'Шагни в сторону, отведи таз назад и согни колено по линии стопы. Вернись в центр. Чередуй стороны.', 'lungeGuide'],
@@ -321,7 +384,7 @@ const training = {
     hinge: ['Наклон на одной ноге', 'Плавно отводи свободную ногу назад. При необходимости держись за опору.', 'burton'],
   },
   circuits: {
-    warmup: { title: 'Разминка', moves: ['march', 'shoulders', 'heels', 'knees', 'steps'] },
+    warmup: { title: 'Разминка', moves: ['march', 'shoulders', 'heels', 'knees', 'squat'] },
     legs: { title: 'Выносливость ног', moves: ['chair', 'jumpSquat', 'sideLunge', 'sideLeft', 'sideRight'] },
     strength: { title: 'Сила корпуса и рук', moves: ['pushup', 'plank', 'sideLeft', 'sideRight', 'wallPush'] },
     stability: { title: 'Устойчивость', moves: ['balance', 'sideSteps', 'lineWalk', 'knees', 'heels'] },
@@ -342,6 +405,7 @@ const training = {
     regular: { title: 'Стандартный вариант' }
   },
   diagrams: {
+    prepare: { head: [60, 16], pose: 'M60 24v21L45 68h10 M60 45l15 23h10 M60 30 44 48 M60 30l16 18' },
     chair: { head: [39, 17], pose: 'M28 8v62 M39 25v24h30v20h14 M39 32l18 9 14-1' },
     jumpSquat: { head: [60, 11], pose: 'M60 19v21L45 59h9 M60 40l16 19h9 M60 26 42 13 M60 26l18-13 M27 55V29l-6 7 M27 29l6 7 M94 55V29l-6 7 M94 29l6 7' },
     sideLunge: { head: [70, 18], pose: 'M69 26 55 46 21 68H11 M55 46l28 3 2 20h12 M64 33l-16 5 10 5 M64 33l12 9' },
@@ -387,7 +451,8 @@ const slopeObservations = {
 };
 const experienceIds = ['firstTrip', 'basics', 'confident', 'advanced'];
 const fitnessLevels = { inactive: 'base', occasional: 'base', regular: 'regular' };
-const observationIds = ['tiredLegs', 'breath', 'turns', 'unsure'];
+const observationIds = ['tiredLegs', 'breath', 'turns'];
+const unsure = byId('unsure');
 
 function planFocus(observations) {
   return observations.length === 1 ? slopeObservations[observations[0]] : 'balanced';
@@ -439,9 +504,15 @@ function save(next) {
   return true;
 }
 
-function show(screen) {
+const tabs = ['navToday', 'navProgram', 'navExercise', 'navProfile'];
+let sessionActive = false;
+function show(screen, tab = 'navToday') {
+  byId('bottomNav').hidden = !state.profile || screen === 'survey';
+  document.body?.classList.toggle('with-tabs', !byId('bottomNav').hidden);
+  for (const id of tabs) byId(id).setAttribute('aria-current', id === tab ? 'page' : 'false');
+  if (screen !== 'timerPanel') window.scrollTo(0, 0);
   byId('appTitle').hidden = screen === 'timerPanel';
-  for (const id of ['survey', 'plan', 'workout', 'timerPanel']) byId(id).hidden = id !== screen;
+  for (const id of ['survey', 'plan', 'workout', 'timerPanel', 'profile']) byId(id).hidden = id !== screen;
 }
 
 function schedule(profile) {
@@ -470,7 +541,6 @@ function dateOption(value, label) {
 }
 
 let monthOnly = false;
-let monthKeys = [];
 
 function monthBounds(key) {
   const [year, month] = key.split('-').map(Number);
@@ -483,96 +553,65 @@ function monthDeadline() {
 }
 
 function showSelection() {
-  const exact = tripDate.value;
-  byId('monthOnly').hidden = monthOnly;
-  byId('tripHelp').textContent = exact ? 'Выбранная дата' : monthOnly
-    ? 'Выбран месяц выезда' : 'Выбери месяц сверху или нажми на точный день.';
-  const selected = byId('tripSelection');
   const hint = byId('tripHint');
-  if (exact) {
-    const end = Date.parse(exact) / dayMs;
-    selected.textContent = dateFormat.format(end * dayMs);
-    hint.textContent = countdown(end, today(), [], []).split('.')[0];
-  } else if (monthOnly) {
-    selected.textContent = monthFormat.format(Date.parse(tripMonth.value + '-01'));
+  if (monthOnly) {
     hint.textContent = 'План по ' + shortDate.format(monthDeadline() * dayMs) + ' включительно. День можно уточнить позже.';
   } else {
-    selected.textContent = '';
-    hint.textContent = '';
+    hint.textContent = tripDate.value ? countdown(Date.parse(tripDate.value) / dayMs, today(), [], []).split('.')[0] : 'Если день ещё неизвестен, выбери «Только месяц».';
   }
 }
 
-function renderCalendar() {
+function updateTripFields(savedDay = '') {
+  byId('exactMode').setAttribute('aria-pressed', String(!monthOnly));
+  byId('monthOnly').setAttribute('aria-pressed', String(monthOnly));
+  byId('tripFields').className = monthOnly ? 'trip-fields month-only' : 'trip-fields';
+  tripDate.hidden = monthOnly;
+  tripDate.disabled = monthOnly;
+  tripDate.required = !monthOnly;
   const [first, next] = monthBounds(tripMonth.value);
   const current = today();
-  byId('prevMonth').disabled = tripMonth.value === monthKeys[0];
-  byId('nextMonth').disabled = tripMonth.value === monthKeys[monthKeys.length - 1];
-  const buttons = [];
-  for (let day = first; day < next; day++) {
-    const button = document.createElement('button');
-    const key = dateKey(day);
-    button.type = 'button';
-    button.textContent = String(day - first + 1);
-    button.disabled = day <= current || day > current + 366;
-    button.setAttribute('aria-label', dateFormat.format(day * dayMs));
-    button.setAttribute('aria-pressed', String(key === tripDate.value));
-    if (day === first) button.style.gridColumnStart = (new Date(first * dayMs).getUTCDay() + 6) % 7 + 1;
-    button.onclick = () => {
-      tripDate.value = key;
-      monthOnly = false;
-      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
-      showError('');
-      showSelection();
-    };
-    buttons.push(button);
+  tripDate.textContent = '';
+  tripDate.append(dateOption('', 'День'));
+  for (let day = Math.max(first, current + 1); day < next && day <= current + 366; day++) {
+    tripDate.append(dateOption(dateKey(day), String(day - first + 1)));
   }
-  const grid = byId('tripDays');
-  grid.textContent = '';
-  for (const button of buttons) grid.append(button);
+  tripDate.value = monthOnly ? '' : savedDay;
   showSelection();
 }
 
 function populateMonths(profile) {
   const current = today();
   const first = new Date((current + 1) * dayMs);
-  const months = [];
+  const keys = [];
   let timestamp = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1);
+  tripMonth.textContent = '';
   while (timestamp <= (current + 366) * dayMs) {
     const date = new Date(timestamp);
-    months.push(dateOption(date.toISOString().slice(0, 7), monthFormat.format(date)));
+    const key = date.toISOString().slice(0, 7);
+    keys.push(key);
+    tripMonth.append(dateOption(key, monthFormat.format(date)));
     timestamp = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
   }
-  monthKeys = months.map(option => option.value);
-  tripMonth.textContent = '';
-  for (const option of months) tripMonth.append(option);
-  monthOnly = monthKeys.includes(profile?.tripMonth);
-  const saved = !monthOnly && profile && !profile.tripMonth && !tripDateError(profile.end, current)
-    ? dateKey(profile.end) : '';
-  tripMonth.value = monthOnly ? profile.tripMonth : saved.slice(0, 7) || monthKeys[0];
-  tripDate.value = saved;
-  renderCalendar();
+  monthOnly = keys.includes(profile?.tripMonth);
+  const saved = !monthOnly && profile && !profile.tripMonth && !tripDateError(profile.end, current) ? dateKey(profile.end) : '';
+  tripMonth.value = monthOnly ? profile.tripMonth : saved.slice(0, 7) || keys[0];
+  updateTripFields(saved);
 }
 
-function chooseMonth() {
-  tripDate.value = '';
-  monthOnly = true;
+function setTripMode(approximate) {
+  if (monthOnly === approximate) return;
+  monthOnly = approximate;
   showError('');
-  renderCalendar();
+  updateTripFields();
 }
 
-function moveMonth(offset) {
-  const target = monthKeys[monthKeys.indexOf(tripMonth.value) + offset];
-  if (!target) return;
-  tripMonth.value = target;
-  chooseMonth();
-}
-
-tripMonth.onchange = chooseMonth;
-byId('monthOnly').onclick = chooseMonth;
-byId('prevMonth').onclick = () => moveMonth(-1);
-byId('nextMonth').onclick = () => moveMonth(1);
+tripMonth.onchange = () => { showError(''); updateTripFields(); };
+tripDate.onchange = () => { showError(''); showSelection(); };
+byId('monthOnly').onclick = () => setTripMode(true);
+byId('exactMode').onclick = () => setTripMode(false);
 
 function showSurvey() {
+  byId('appTitle').textContent = 'Подготовка к сезону на сноуборде';
   const { profile } = state;
   populateMonths(profile);
   const observations = profileObservations(profile);
@@ -581,6 +620,7 @@ function showSurvey() {
   const fitness = profile?.fitness ?? (profile?.level === 'regular' ? 'regular' : '');
   for (const id of experienceIds) byId(id).checked = id === experience;
   for (const id of Object.keys(fitnessLevels)) byId(id).checked = id === fitness;
+  unsure.setAttribute('aria-pressed', String(observations.includes('unsure')));
   for (const id of observationIds) byId(id).checked = observations.includes(id);
   byId('observations').hidden = experience === 'firstTrip';
   byId('cancel').hidden = !profile;
@@ -657,7 +697,12 @@ function countdown(end, current, dates, completed, approximate = false) {
   return `${period}. ${verb} ${remaining} ${workoutWord}.`;
 }
 
-function showPlan() {
+function showPlan(view = 'today') {
+  const weekly = view === 'program';
+  byId('todayPanel').hidden = weekly;
+  byId('programPanel').hidden = !weekly;
+  byId('viewProgram').hidden = weekly;
+  byId('appTitle').textContent = weekly ? 'Твоя программа' : 'Подготовка к сезону';
   const { profile, completed } = state;
   const dates = schedule(profile);
   const numberDone = dates.filter((day) => completed.includes(day)).length;
@@ -689,7 +734,15 @@ function showPlan() {
       : 'Следующая тренировка — ' + shortDate.format(upcoming * dayMs) + '.';
   }
   showWeeks(profile, dates, current);
-  show('plan');
+  byId('introToday').hidden = !planned || done || sessionActive;
+  byId('navExercise').disabled = !sessionActive && (!planned || done);
+  if (sessionActive) {
+    byId('openWorkout').hidden = false;
+    byId('todayText').textContent = segmentIndex === -1 ? 'Занятие завершено' : 'Тренировка на паузе';
+    byId('todayHint').textContent = segmentIndex === -1 ? 'Осталось подтвердить отметку.' : training.exercises[timeline[segmentIndex].id][0];
+  }
+  byId('openWorkout').textContent = sessionActive ? 'Вернуться к тренировке' : 'Открыть задание';
+  show('plan', weekly ? 'navProgram' : 'navToday');
 }
 
 let workoutDay;
@@ -715,15 +768,21 @@ function makeExerciseCard(id, prefix = '', duration = '', linkToSource = true) {
   picture.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
   picture.alt = '';
   const text = document.createElement('div');
-  const label = document.createElement(linkToSource ? 'a' : 'strong');
-  if (linkToSource) {
-    label.href = training.sources[source];
-    label.target = '_blank';
-    label.rel = 'noopener noreferrer';
-  }
+  const label = document.createElement(linkToSource ? 'summary' : 'strong');
   label.textContent = prefix + name + duration;
   const hint = document.createElement('small');
   hint.textContent = instruction;
+  if (linkToSource) {
+    const details = document.createElement('details');
+    details.className = 'move-info';
+    const guide = document.createElement('a');
+    guide.href = training.sources[source];
+    guide.target = '_blank';
+    guide.rel = 'noopener noreferrer';
+    guide.textContent = 'Источник упражнения ↗';
+    details.append(label, hint, guide);
+    return [picture, details];
+  }
   text.append(label, hint);
   return [picture, text];
 }
@@ -734,6 +793,8 @@ function formatTime(seconds) {
 
 function buildTimeline() {
   const segments = [];
+  const preparation = state.preparationSeconds ?? 10;
+  if (preparation) segments.push({ id: 'prepare', seconds: preparation, phase: 'Приготовься к разминке' });
   for (const [index, stage] of stages.entries()) {
     if (index > 0) {
       segments.push({ id: 'rest', seconds: training.recoverySeconds, phase: 'Перерыв между блоками' });
@@ -764,7 +825,7 @@ function showStage() {
   } else {
     preview.replaceChildren('Последнее упражнение. Затем отметь тренировку.');
   }
-  byId('blockHint').hidden = stage.id === 'rest';
+  byId('blockHint').hidden = stage.id === 'rest' || stage.id === 'prepare';
 }
 
 function setPaused(paused) {
@@ -787,7 +848,7 @@ function paintTimer(elapsedMs) {
     byId('activeExercise').replaceChildren();
     byId('nextExercise').hidden = true;
     byId('blockHint').hidden = true;
-    byId('complete').focus();
+    if (!byId('timerPanel').hidden) byId('complete').focus();
     return;
   }
   if (index !== segmentIndex) {
@@ -834,6 +895,13 @@ function seek(seconds) {
 }
 
 function showWorkout() {
+  if (sessionActive) {
+    show('timerPanel', 'navExercise');
+    window.scrollTo(0, 0);
+    if (segmentIndex !== -1) byId('pause').focus();
+    return;
+  }
+  byId('appTitle').textContent = 'Тренировка на сегодня';
   const { profile } = state;
   workoutDay = today();
   if (!schedule(profile).includes(workoutDay) || state.completed.includes(workoutDay)) {
@@ -846,6 +914,9 @@ function showWorkout() {
   stages = ['warmup', ...focus.blocks].map(key => training.circuits[key]);
   byId('workoutTitle').textContent = focus.title;
   byId('workoutMeta').textContent = training.minutes + ' мин · Дома · ' + level.title;
+  byId('prepNote').textContent = state.preparationSeconds === 0
+    ? 'После запуска сразу начнётся разминка.'
+    : 'После запуска у тебя будет 10 секунд на подготовку.';
   const items = stages.map(({ title, moves }) => {
     const item = document.createElement('details');
     item.className = 'workout-block';
@@ -867,9 +938,32 @@ function showWorkout() {
   byId('exercises').replaceChildren(...items);
   byId('complete').hidden = true;
   byId('markWorkout').hidden = false;
-  show('workout');
+  show('workout', 'navExercise');
 }
 
+function navigate(tab) {
+  if (sessionActive && ticker !== undefined && tab !== 'navExercise') pauseTimer();
+  if (tab === 'navExercise') {
+    if (byId('workout').hidden && byId('timerPanel').hidden) showWorkout();
+    return;
+  }
+  if (tab === 'navProfile') {
+    byId('appTitle').textContent = 'Профиль';
+    byId('profileInfo').textContent = byId('summary').textContent;
+    byId('profileTrip').textContent = byId('departure').textContent;
+    byId('prepareToggle').checked = state.preparationSeconds !== 0;
+    show('profile', 'navProfile');
+    return;
+  }
+  showPlan(tab === 'navProgram' ? 'program' : 'today');
+}
+
+for (const tab of tabs) byId(tab).onclick = () => navigate(tab);
+byId('viewProgram').onclick = () => navigate('navProgram');
+byId('prepareToggle').onchange = () => {
+  const enabled = byId('prepareToggle').checked;
+  if (!save({ ...state, preparationSeconds: enabled ? 10 : 0 })) byId('prepareToggle').checked = !enabled;
+};
 byId('edit').onclick = showSurvey;
 byId('cancel').onclick = showPlan;
 for (const id of experienceIds) {
@@ -877,16 +971,16 @@ for (const id of experienceIds) {
     byId('observations').hidden = byId('firstTrip').checked;
   };
 }
+unsure.onclick = () => {
+  const selected = unsure.getAttribute('aria-pressed') !== 'true';
+  unsure.setAttribute('aria-pressed', String(selected));
+  if (selected) {
+    for (const id of observationIds) byId(id).checked = false;
+  }
+};
 for (const id of observationIds) {
   byId(id).onchange = () => {
-    if (!byId(id).checked) return;
-    if (id === 'unsure') {
-      for (const other of observationIds) {
-        if (other !== id) byId(other).checked = false;
-      }
-    } else {
-      byId('unsure').checked = false;
-    }
+    if (byId(id).checked) unsure.setAttribute('aria-pressed', 'false');
   };
 }
 byId('surveyForm').onsubmit = (event) => {
@@ -894,7 +988,9 @@ byId('surveyForm').onsubmit = (event) => {
   const experience = experienceIds.find((id) => byId(id).checked);
   const fitness = Object.keys(fitnessLevels).find((id) => byId(id).checked);
   const level = fitnessLevels[fitness];
-  const observations = experience === 'firstTrip' ? ['firstTrip'] : observationIds.filter((id) => byId(id).checked);
+  const observations = experience === 'firstTrip' ? ['firstTrip']
+    : unsure.getAttribute('aria-pressed') === 'true' ? ['unsure']
+    : observationIds.filter((id) => byId(id).checked);
   const current = today();
   // The schedule excludes its upper bound. An approximate month includes its last available day.
   const end = monthOnly ? monthDeadline() + 1 : Date.parse(tripDate.value) / dayMs;
@@ -907,8 +1003,12 @@ byId('surveyForm').onsubmit = (event) => {
     showError('Укажи опыт катания и частоту тренировок. Если уже катаешься, выбери хотя бы один ответ о прошлом сезоне.');
     return;
   }
+  if (sessionActive && !confirm('Изменить план и сбросить таймер текущей тренировки?')) return;
   const start = state.profile?.end > current ? state.profile.start : current;
-  if (save({ ...state, profile: { experience, fitness, level, location: 'home', observations, start, end, tripMonth: monthOnly ? tripMonth.value : null } })) showPlan();
+  if (save({ ...state, profile: { experience, fitness, level, location: 'home', observations, start, end, tripMonth: monthOnly ? tripMonth.value : null } })) {
+    sessionActive = false;
+    showPlan();
+  }
 };
 byId('openWorkout').onclick = showWorkout;
 byId('undoToday').onclick = () => {
@@ -924,7 +1024,8 @@ byId('undoToday').onclick = () => {
 };
 byId('startTimer').onclick = () => {
   if (byId('workout').hidden) return;
-  show('timerPanel');
+  sessionActive = true;
+  show('timerPanel', 'navExercise');
   byId('stopWorkout').textContent = 'Остановить и вернуться к плану';
   timeline = buildTimeline();
   segmentIndex = -1;
@@ -948,6 +1049,7 @@ function recordWorkout() {
   const completed = [...state.completed, workoutDay];
   if (save({ ...state, completed })) {
     stopTimer();
+    sessionActive = false;
     showPlan();
   }
 }
@@ -970,10 +1072,12 @@ byId('stopWorkout').onclick = () => {
   if (byId('timerPanel').hidden) return;
   if (segmentIndex !== -1 && !confirm('Остановить тренировку? При следующем запуске таймер начнётся заново.')) return;
   stopTimer();
+  sessionActive = false;
   showPlan();
 };
 byId('back').onclick = () => {
   stopTimer();
+  sessionActive = false;
   showPlan();
 };
 
