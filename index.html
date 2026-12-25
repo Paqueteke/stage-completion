@@ -17,9 +17,9 @@ section { padding: clamp(16px, 5vw, 28px); border: 1px solid #394d51; border-rad
 .muted, small { color: #b6c8c8; }
 label { display: block; margin-top: 16px; }
 input, select, button { font: inherit; }
-.trip-mode { display: flex; padding: 4px; background: #10191d; margin: 12px 0; border-radius: 12px; }
-.trip-mode button { margin: 0; min-height: 44px; padding: 8px; color: #b6c8c8; background: transparent; font-size: .94rem; }
-.trip-mode button[aria-pressed=true] { color: #142213; background: #c9fc94; }
+:is(.trip-mode, .level-mode) { display: flex; padding: 4px; background: #10191d; margin: 12px 0; border-radius: 12px; }
+:is(.trip-mode, .level-mode) button { margin: 0; min-height: 44px; padding: 8px; color: #b6c8c8; background: transparent; font-size: .94rem; }
+:is(.trip-mode, .level-mode) button[aria-pressed=true] { color: #142213; background: #c9fc94; }
 .trip-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, .55fr); gap: 10px; }
 .trip-fields select { width: 100%; min-width: 0; min-height: 48px; border: 1px solid #607576; border-radius: 10px; background: #10191d; color: inherit; padding: 9px; font-size: max(1rem,16px); }
 .trip-fields.month-only { grid-template-columns: 1fr; }
@@ -213,6 +213,12 @@ body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   #timerValue { font-size: 3.4rem; margin-block: 4px; }
   #timerPanel { padding-block: 12px; }
 }
+.level-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.level-mode button { overflow-wrap: anywhere; min-height: 48px; padding-inline: 4px; }
+.level-mode small { display: block; font-size: .85rem; margin-top: 3px; color: inherit; font-variant-numeric: tabular-nums; }
+#levelHint, #prepNote { font-size: .9rem; line-height: 1.4; margin: 6px 0; }
+#workoutMeta { margin: 8px 0 18px; }
+#levelLabel { font-weight: 650; }
 </style>
 </head>
 <body>
@@ -304,8 +310,14 @@ body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 <section id="workout" hidden>
 <h2 id="workoutTitle"></h2>
 <p id="workoutMeta" class="muted"></p>
+<div id="levelLabel">Интервалы после разминки</div>
+<div class="level-mode" role="group" aria-labelledby="levelLabel">
+<button type="button" id="baseLevel" aria-pressed="false">30 с движения<small>30 с отдыха</small></button>
+<button type="button" id="regularLevel" aria-pressed="false">40 с движения<small>20 с отдыха</small></button>
+</div>
+<p id="levelHint" class="muted">При смене интервалов меняются и упражнения. Выбор действует на одну тренировку.</p>
 <p id="prepNote" class="muted"></p>
-<p class="workout-intro">Раскрой блок и нажми на название упражнения, чтобы посмотреть технику. Затем запусти таймер.</p>
+<p class="workout-intro">Раскрой блок и нажми на упражнение, чтобы посмотреть технику.</p>
 <div id="exercises"></div>
 <p class="health-note">Выбирай комфортный темп. Если появится боль или станет плохо, сразу остановись.</p>
 <button id="startTimer" type="button">Запустить таймер</button>
@@ -316,7 +328,7 @@ body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 <p id="phase" role="status"></p>
 <div id="activeExercise" class="exercise-card"></div>
 <output id="timerValue" aria-live="off" aria-label="Осталось времени"></output>
-<p id="blockHint" class="muted">Делай короткие подходы в своём темпе. Минута включает отдых между ними.</p>
+<p id="blockHint" class="muted"></p>
 <div id="nextExercise" class="exercise-card" aria-live="polite"></div>
 <div class="timer-controls" id="timerControls" role="group" aria-label="Управление таймером">
 <button type="button" class="secondary" id="rewind" aria-label="Назад на 10 секунд" title="Назад на 10 секунд">
@@ -344,6 +356,8 @@ body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 <script>
 const training = {
   sources: {
+    coreGuide: 'https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/core-strength/art-20546851',
+    inclineGuide: 'https://www.uhcw.nhs.uk/download/clientfiles/files/Patient%20Information%20Leaflets/Medicine/Cardiology/Cardiac%20Rehabilitation%20Upper%20Body%20Programme%20.pdf#page=6',
     pushupGuide: 'https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/modified-pushup/vid-20084674',
     wallGuide: 'https://newsnetwork.mayoclinic.org/discussion/isometric-exercise-using-body-weight-to-lower-blood-pressure/',
     jumpGuide: 'https://www.acefitness.org/resources/everyone/exercise-library/222/squat-jump/',
@@ -359,16 +373,24 @@ const training = {
     sportmaster: 'https://www.sportmaster.ru/media/articles/kak-podgotovitsya-k-gornym-lyzham-i-snoubordu/'
   },
   exercises: {
+    supportedSquat: ['Приседания с опорой', 'Держись за спинку устойчивого стула. Слегка согни колени и плавно выпрямись.', 'strengthGuide'],
+    pausedSquat: ['Приседания с паузой', 'Задержись в удобном приседе и плавно встань. Если уже знакомы прыжки, можно слегка выпрыгнуть и мягко приземлиться.', 'jumpGuide'],
+    wallSit: ['Стульчик у стены', 'Спиной к стене плавно опустись в комфортный присед и задержись. Дыши ровно. При необходимости выпрямись раньше.', 'wallGuide'],
+    kneeLeft: ['Боковая планка с колен · слева', 'Опирайся на левое предплечье и согнутые колени. Подними таз, удерживая плечо над локтем, затем плавно опусти.', 'coreGuide'],
+    kneeRight: ['Боковая планка с колен · справа', 'Опирайся на правое предплечье и согнутые колени. Подними таз, удерживая плечо над локтем, затем плавно опусти.', 'coreGuide'],
+    kneePlank: ['Планка с колен', 'Обопрись на предплечья и колени. Держи плечи, таз и колени на одной линии. Дыши спокойно.', 'coreGuide'],
+    inclinePush: ['Отжимания от опоры', 'Поставь ладони на край устойчивой столешницы. Сохраняй прямую линию корпуса, плавно сгибай и выпрямляй руки.', 'inclineGuide'],
+    toeTap: ['Баланс с касанием пола', 'Держись за устойчивую опору. Перенеси вес на одну ногу и коснись пола носком другой. Меняй стороны.', 'rei'],
+    reach: ['Баланс с движением ноги', 'Перенеси вес на одну ногу. Медленно отведи другую в сторону и верни в центр. Чередуй стороны. Опора рядом.', 'rei'],
     squat: ['Обычные приседания', 'Поставь стопы на ширине плеч. Плавно согни колени до комфортной глубины и выпрямись, оставляя пятки на полу.', 'strengthGuide'],
     prepare: ['Подготовка', 'Освободи место вокруг себя. Начни со спокойной ходьбы, когда отсчёт закончится.', 'warmupGuide'],
     chair: ['Стульчик у стены', 'Спина у стены, стопы чуть впереди. Слегка согни колени. Чередуй короткие удержания с отдыхом.', 'wallGuide'],
-    jumpSquat: ['Приседание с паузой и выпрыгиванием', 'Сделай паузу в удобном приседе. Встань без прыжка или слегка выпрыгни и мягко приземлись.', 'jumpGuide'],
     sideLunge: ['Боковые выпады', 'Шагни в сторону, отведи таз назад и согни колено по линии стопы. Вернись в центр. Чередуй стороны.', 'lungeGuide'],
     sideLeft: ['Боковая планка с поворотом · левая сторона', 'Опора на левое предплечье, локоть под плечом. Проведи правую руку под корпусом и раскройся. Можно опереться на колени.', 'rotationGuide'],
     sideRight: ['Боковая планка с поворотом · правая сторона', 'Опора на правое предплечье, локоть под плечом. Проведи левую руку под корпусом и раскройся. Можно опереться на колени.', 'rotationGuide'],
     pushup: ['Отжимания', 'Плавно сгибай и выпрямляй руки, сохраняя корпус ровным. Можно отжиматься с колен.', 'pushupGuide'],
     wallPush: ['Отжимания от стены', 'Поставь ладони на стену на уровне груди. Сгибай руки и плавно отталкивайся от стены.', 'strengthGuide'],
-    rest: ['Отдых', 'Восстанови дыхание и приготовься к следующему блоку.', 'warmupGuide'],
+    rest: ['Отдых', 'Переведи дыхание. Если нужно больше времени, нажми паузу.', 'warmupGuide'],
     calves: ['Подъёмы на носки', 'Держись за устойчивую опору. Плавно поднимай пятки и медленно опускай их.', 'strengthGuide'],
     sideSteps: ['Приставные шаги', 'Слегка согни колени. Шагни в сторону, приставь вторую ногу. Сделай несколько шагов и смени направление.', 'balanceGuide'],
     lineWalk: ['Ходьба по линии', 'Рядом со стеной ставь пятку перед носком другой ноги. Если сложно, оставь между стопами зазор.', 'balanceGuide'],
@@ -379,19 +401,47 @@ const training = {
     knees: ['Подъёмы коленей', 'По очереди поднимай колени к противоположной ладони. Держи спину ровно.', 'warmupGuide'],
     steps: ['Шаги с движением рук', 'Шагай на месте. Мягко двигай согнутыми руками в такт шагам.', 'warmupGuide'],
     bridge: ['Ягодичный мост', 'Лёжа на спине, поставь стопы на пол и плавно поднимай таз.', 'maintenance'],
-    plank: ['Планка', 'Удерживай корпус ровно и дыши спокойно.', 'burton'],
+    plank: ['Планка на предплечьях', 'Обопрись на предплечья и носки. Держи корпус ровно и дыши спокойно.', 'coreGuide'],
     balance: ['Стойка на одной ноге', 'Меняй опорную ногу. Держи устойчивую опору рядом.', 'sportmaster'],
     hinge: ['Наклон на одной ноге', 'Плавно отводи свободную ногу назад. При необходимости держись за опору.', 'burton'],
   },
   circuits: {
     warmup: { title: 'Разминка', moves: ['march', 'shoulders', 'heels', 'knees', 'squat'] },
-    legs: { title: 'Выносливость ног', moves: ['chair', 'jumpSquat', 'sideLunge', 'sideLeft', 'sideRight'] },
-    strength: { title: 'Сила корпуса и рук', moves: ['pushup', 'plank', 'sideLeft', 'sideRight', 'wallPush'] },
-    stability: { title: 'Устойчивость', moves: ['balance', 'sideSteps', 'lineWalk', 'knees', 'heels'] },
-    control: { title: 'Контроль движения', moves: ['lineWalk', 'hinge', 'balance', 'sideSteps', 'calves'] },
-    coordination: { title: 'Координация', moves: ['steps', 'lineWalk', 'knees', 'sideSteps', 'balance'] },
-    stamina: { title: 'Выносливость', moves: ['sideSteps', 'knees', 'steps', 'heels', 'march'] },
-    support: { title: 'Опора и корпус', moves: ['bridge', 'plank', 'bridge', 'sideLeft', 'sideRight'] }
+    legs: {
+      title: 'Выносливость ног',
+      base: ['supportedSquat', 'chair', 'sideSteps', 'kneeLeft', 'kneeRight'],
+      regular: ['pausedSquat', 'wallSit', 'sideLunge', 'sideLeft', 'sideRight']
+    },
+    strength: {
+      title: 'Сила корпуса и рук',
+      base: ['wallPush', 'kneePlank', 'bridge', 'kneeLeft', 'kneeRight'],
+      regular: ['inclinePush', 'plank', 'bridge', 'sideLeft', 'sideRight']
+    },
+    stability: {
+      title: 'Устойчивость',
+      base: ['toeTap', 'sideSteps', 'lineWalk', 'heels', 'march'],
+      regular: ['reach', 'sideLunge', 'lineWalk', 'knees', 'balance']
+    },
+    control: {
+      title: 'Контроль движения',
+      base: ['lineWalk', 'toeTap', 'calves', 'sideSteps', 'heels'],
+      regular: ['lineWalk', 'hinge', 'balance', 'sideLunge', 'calves']
+    },
+    coordination: {
+      title: 'Координация',
+      base: ['steps', 'heels', 'march', 'sideSteps', 'toeTap'],
+      regular: ['steps', 'lineWalk', 'knees', 'sideSteps', 'reach']
+    },
+    stamina: {
+      title: 'Выносливость',
+      base: ['march', 'heels', 'steps', 'sideSteps', 'march'],
+      regular: ['sideSteps', 'knees', 'steps', 'sideLunge', 'march']
+    },
+    support: {
+      title: 'Опора и корпус',
+      base: ['bridge', 'kneePlank', 'wallPush', 'kneeLeft', 'kneeRight'],
+      regular: ['bridge', 'plank', 'inclinePush', 'sideLeft', 'sideRight']
+    }
   },
   focuses: {
     balanced: { title: 'Выносливость и баланс', blocks: ['legs', 'strength', 'stability'] },
@@ -401,13 +451,21 @@ const training = {
   },
   minutes: 20,
   levels: {
-    base: { title: 'Базовый вариант' },
-    regular: { title: 'Стандартный вариант' }
+    base: { work: 30, rest: 30 },
+    regular: { work: 40, rest: 20 }
   },
   diagrams: {
+    supportedSquat: { head: [57, 14], pose: 'M58 22 51 43 69 49 64 69h12 M55 28l10 8 19-4 M84 26v43 M84 48h20v21' },
+    pausedSquat: { head: [69, 20], pose: 'M66 27 52 47 71 52 64 69h14 M62 33l20 5 9-2 M22 36v15 M32 36v15' },
+    wallSit: { head: [39, 19], pose: 'M28 8v62 M39 27v24h30v18h14 M39 34l18 9 14-1' },
+    kneeLeft: { head: [30, 30], pose: 'M37 37l40 31h22 M45 43v25H26 M45 43l18-11' },
+    kneeRight: { head: [90, 30], pose: 'M83 37 43 68H21 M75 43v25h19 M75 43 57 32' },
+    kneePlank: { head: [30, 29], pose: 'M36 35l42 33h27 M45 42 39 68H17' },
+    inclinePush: { head: [44, 16], pose: 'M50 22 95 69H83 M59 32 41 44H26 M10 44h31v25' },
+    toeTap: { head: [52, 16], pose: 'M52 24v21l-4 24h10 M52 45l16 5 8 19 M52 30 33 42H23 M52 30l15 11 M23 34v35' },
+    reach: { head: [52, 16], pose: 'M52 24v21l-4 24h10 M52 45l33 12h8 M52 30 28 34 M52 30l24 4 M76 46h24l-6-5 M100 46l-6 5' },
     prepare: { head: [60, 16], pose: 'M60 24v21L45 68h10 M60 45l15 23h10 M60 30 44 48 M60 30l16 18' },
     chair: { head: [39, 17], pose: 'M28 8v62 M39 25v24h30v20h14 M39 32l18 9 14-1' },
-    jumpSquat: { head: [60, 11], pose: 'M60 19v21L45 59h9 M60 40l16 19h9 M60 26 42 13 M60 26l18-13 M27 55V29l-6 7 M27 29l6 7 M94 55V29l-6 7 M94 29l6 7' },
     sideLunge: { head: [70, 18], pose: 'M69 26 55 46 21 68H11 M55 46l28 3 2 20h12 M64 33l-16 5 10 5 M64 33l12 9' },
     sideLeft: { head: [30, 31], pose: 'M37 39l37 16 24 13h9 M43 41l-3 27H24 M43 41l10-25 M66 17q14 15-1 24l1-8 M65 41l8-2' },
     sideRight: { head: [90, 31], pose: 'M83 39 46 55 22 68H13 M77 41l3 27h16 M77 41 67 16 M54 17Q40 32 55 41l-1-8 M55 41l-8-2' },
@@ -433,7 +491,7 @@ const training = {
     lunge: { head: [55, 17], pose: 'M55 25v19l18 8v17h14 M55 44 43 63l-22 6h-8 M55 30l12 10' }
   },
   movementSeconds: 60,
-  recoverySeconds: 15,
+  transitionSeconds: 15,
   restIntervalDays: 3,
   previewSeconds: 15
 };
@@ -707,9 +765,8 @@ function showPlan(view = 'today') {
   const dates = schedule(profile);
   const numberDone = dates.filter((day) => completed.includes(day)).length;
   const focus = training.focuses[planFocus(profileObservations(profile))];
-  const level = training.levels[profile.level];
   const current = today();
-  byId('summary').textContent = focus.title + ' · Дома · ' + level.title;
+  byId('summary').textContent = focus.title + ' · Дома';
   byId('departure').textContent = profile.tripMonth
     ? 'Выезд: ' + monthFormat.format(Date.parse(profile.tripMonth + '-01'))
     : 'Выезд ' + dateFormat.format(profile.end * dayMs);
@@ -791,19 +848,37 @@ function formatTime(seconds) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 
+// The overview and the timer use the same intervals, including the last rest.
+function workoutStages(focus, levelKey) {
+  const level = training.levels[levelKey];
+  return ['warmup', ...focus.blocks].map(key => {
+    const circuit = training.circuits[key];
+    const warmup = key === 'warmup';
+    const ids = warmup ? circuit.moves : circuit[levelKey];
+    const moves = ids.map((id, index) => {
+      const transition = warmup && index === ids.length - 1;
+      const rest = warmup ? (transition ? training.transitionSeconds : 0) : level.rest;
+      const seconds = warmup ? training.movementSeconds - rest : level.work;
+      return { id, seconds, rest, transition };
+    });
+    return { title: circuit.title, moves };
+  });
+}
+
 function buildTimeline() {
   const segments = [];
   const preparation = state.preparationSeconds ?? 10;
   if (preparation) segments.push({ id: 'prepare', seconds: preparation, phase: 'Приготовься к разминке' });
-  for (const [index, stage] of stages.entries()) {
-    if (index > 0) {
-      segments.push({ id: 'rest', seconds: training.recoverySeconds, phase: 'Перерыв между блоками' });
-    }
-    for (const [position, id] of stage.moves.entries()) {
-      segments.push({
-        id, seconds: training.movementSeconds,
-        phase: stage.title + ' · ' + (position + 1) + ' из ' + stage.moves.length
-      });
+  for (const stage of stages) {
+    for (const [position, move] of stage.moves.entries()) {
+      const phase = stage.title + ' · ' + (position + 1) + ' из ' + stage.moves.length;
+      segments.push({ id: move.id, seconds: move.seconds, phase });
+      if (move.rest) {
+        segments.push({
+          id: 'rest', seconds: move.rest, transition: move.transition,
+          phase: move.transition ? 'Переход к первому блоку' : phase + ' · отдых'
+        });
+      }
     }
   }
   totalSeconds = 0;
@@ -820,12 +895,23 @@ function showStage() {
   byId('phase').textContent = stage.phase;
   byId('activeExercise').replaceChildren(...makeExerciseCard(stage.id, '', '', false));
   const preview = byId('nextExercise');
-  if (next) {
-    preview.replaceChildren(...makeExerciseCard(next.id, 'Дальше: ', ' · ' + formatTime(next.seconds), false));
-  } else {
-    preview.replaceChildren('Последнее упражнение. Затем отметь тренировку.');
+  const hint = byId('blockHint');
+  if (!next) {
+    hint.hidden = true;
+    preview.replaceChildren('Последний отдых. Затем отметь тренировку.');
+    return;
   }
-  byId('blockHint').hidden = stage.id === 'rest' || stage.id === 'prepare';
+  const afterRest = next.id === 'rest';
+  const upcoming = afterRest ? timeline[segmentIndex + 2] : next;
+  hint.textContent = afterRest
+    ? (next.transition ? 'Переход к первому блоку' : 'Затем отдых') + ' · ' + next.seconds + ' с'
+    : '';
+  hint.hidden = !afterRest;
+  if (upcoming) {
+    preview.replaceChildren(...makeExerciseCard(upcoming.id, afterRest && !next.transition ? 'После отдыха: ' : 'Дальше: ', ' · ' + formatTime(upcoming.seconds), false));
+  } else {
+    preview.replaceChildren('После отдыха отметь тренировку.');
+  }
 }
 
 function setPaused(paused) {
@@ -908,15 +994,23 @@ function showWorkout() {
     showPlan();
     return;
   }
-  const focus = training.focuses[planFocus(profileObservations(profile))];
-  const level = training.levels[profile.level];
   stopTimer();
-  stages = ['warmup', ...focus.blocks].map(key => training.circuits[key]);
-  byId('workoutTitle').textContent = focus.title;
-  byId('workoutMeta').textContent = training.minutes + ' мин · Дома · ' + level.title;
   byId('prepNote').textContent = state.preparationSeconds === 0
-    ? 'После запуска сразу начнётся разминка.'
-    : 'После запуска у тебя будет 10 секунд на подготовку.';
+    ? 'Начнём с пяти минут разминки.'
+    : 'Перед стартом — 10 секунд на подготовку. Всего 20:10.';
+  selectLevel(profile.level);
+  byId('complete').hidden = true;
+  byId('markWorkout').hidden = false;
+  show('workout', 'navExercise');
+}
+
+function selectLevel(key) {
+  const focus = training.focuses[planFocus(profileObservations(state.profile))];
+  byId('workoutTitle').textContent = focus.title;
+  byId('baseLevel').setAttribute('aria-pressed', String(key === 'base'));
+  byId('regularLevel').setAttribute('aria-pressed', String(key === 'regular'));
+  byId('workoutMeta').textContent = training.minutes + ' мин · Дома';
+  stages = workoutStages(focus, key);
   const items = stages.map(({ title, moves }) => {
     const item = document.createElement('details');
     item.className = 'workout-block';
@@ -924,22 +1018,24 @@ function showWorkout() {
     const label = document.createElement('strong');
     label.textContent = title;
     const duration = document.createElement('small');
-    duration.textContent = moves.length * training.movementSeconds / 60 + ' мин';
+    duration.textContent = moves.reduce((total, move) => total + move.seconds + move.rest, 0) / 60 + ' мин';
     summary.append(label, duration);
     item.append(summary);
     for (const move of moves) {
       const row = document.createElement('div');
       row.className = 'exercise-card circuit-move';
-      row.append(...makeExerciseCard(move, '', ' · 1 мин'));
+      const pauseLabel = move.transition ? ' на переход' : ' отдыха';
+      const timing = move.rest ? move.seconds + ' с + ' + move.rest + ' с' + pauseLabel : '1 мин';
+      row.append(...makeExerciseCard(move.id, '', ' · ' + timing));
       item.append(row);
     }
     return item;
   });
   byId('exercises').replaceChildren(...items);
-  byId('complete').hidden = true;
-  byId('markWorkout').hidden = false;
-  show('workout', 'navExercise');
 }
+
+byId('baseLevel').onclick = () => selectLevel('base');
+byId('regularLevel').onclick = () => selectLevel('regular');
 
 function navigate(tab) {
   if (sessionActive && ticker !== undefined && tab !== 'navExercise') pauseTimer();
