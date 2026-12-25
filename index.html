@@ -103,7 +103,7 @@ a { color: #c9fc94; }
 .week[open] summary::after, .workout-block[open] summary::after { transform: rotate(225deg); margin-block: 4px 0; }
 .week summary small { display: block; margin-top: 3px; }
 .week.current strong, .week .done { color: var(--accent); }
-.week ul { padding: 0; margin: 0 4px 12px; list-style: none; }
+.week ul { padding: 0; margin: 0 0 12px; list-style: none; }
 .week li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: .93rem; padding: 8px 0; margin: 0; }
 .week li span:last-child { color: var(--quiet); }
 .week li.done span:last-child { color: inherit; }
@@ -175,14 +175,28 @@ body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 #plan, #profile { --line: #394d51; --accent: #c9fc94; --quiet: #b6c8c8; }
 #plan .today { padding: 0; border: 0; background: transparent; }
 #plan .plan-stats { margin: 20px 0 0; }
-#plan .week summary { min-height: 57px; padding-inline: 0; }
-#plan .week summary > small { font-size: .84rem; white-space: nowrap; }
+#plan .week summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content 16px;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 60px;
+  padding-inline: 0;
+}
+#plan .week summary > span { display: contents; }
+#plan .week summary strong { grid-area: 1 / 1; }
+#plan .week summary span small { grid-area: 2 / 1 / 3 / -1; margin: 0; }
+#plan .week summary > small {
+  grid-area: 1 / 2; justify-self: end; margin: 0;
+  font-size: .86rem; font-variant-numeric: tabular-nums;
+}
+#plan .week summary::after { grid-area: 1 / 3; justify-self: center; margin-inline: 0; }
 #plan .week li { font-size: .92rem; }
 #plan .week li span:last-child { font-size: .85rem; }
 #plan .week summary strong { font-size: 1rem; }
 #summary { line-height: 1.45; }
 #profile h3 { margin: 20px 0 6px; border-top: 1px solid var(--line); padding-top: 18px; }
-#profile p, .workout-intro { line-height: 1.45; font-size: .95rem; }
+#profile p { line-height: 1.45; font-size: .95rem; }
 #profile .choice span { display: flex; align-items: center; gap: 10px; }
 #profile .choice span::before { content: ''; width: 17px; height: 17px; border: 1px solid var(--quiet); border-radius: 4px; flex-shrink: 0; }
 #profile input:checked + span::before { content: '✓'; background: var(--accent); color: #142213; text-align: center; font-weight: 750; line-height: 17px; }
@@ -196,7 +210,7 @@ body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 #exercises .circuit-move img { align-self: flex-start; }
 @media (max-width: 400px) {
   main { margin-top: 20px; }
-  #plan .week summary { gap: 8px; flex-wrap: wrap; }
+  #plan .week summary { column-gap: 8px; }
   #plan .week summary > small { font-size: .79rem; }
   #plan .week li { gap: 4px 8px; }
   #exercises .circuit-move img { width: 52px; }
@@ -317,7 +331,6 @@ body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 </div>
 <p id="levelHint" class="muted">При смене интервалов меняются и упражнения. Выбор действует на одну тренировку.</p>
 <p id="prepNote" class="muted"></p>
-<p class="workout-intro">Раскрой блок и нажми на упражнение, чтобы посмотреть технику.</p>
 <div id="exercises"></div>
 <p class="health-note">Выбирай комфортный темп. Если появится боль или станет плохо, сразу остановись.</p>
 <button id="startTimer" type="button">Запустить таймер</button>
@@ -709,6 +722,10 @@ function showWeeks(profile, dates, current) {
     range.textContent = typeof shortDate.formatRange === 'function'
       ? shortDate.formatRange(start * dayMs, end * dayMs)
       : shortDate.format(start * dayMs) + ' – ' + shortDate.format(end * dayMs);
+    if (section.open) {
+      title.setAttribute('aria-current', 'date');
+      range.textContent = 'Сейчас · ' + range.textContent;
+    }
     const total = document.createElement('small');
     total.textContent = sessions.length ? 'Тренировок: ' + sessions.length : 'Отдых';
     const heading = document.createElement('span');
