@@ -330,7 +330,7 @@ body.with-tabs { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 <button type="button" id="regularLevel" aria-pressed="false">40 с движения<small>20 с отдыха</small></button>
 </div>
 <p id="levelHint" class="muted">При смене интервалов меняются и упражнения. Выбор действует на одну тренировку.</p>
-<p id="prepNote" class="muted"></p>
+<p id="prepNote" class="muted" hidden>Начнём с пяти минут разминки.</p>
 <div id="exercises"></div>
 <p class="health-note">Выбирай комфортный темп. Если появится боль или станет плохо, сразу остановись.</p>
 <button id="startTimer" type="button">Запустить таймер</button>
@@ -1012,9 +1012,7 @@ function showWorkout() {
     return;
   }
   stopTimer();
-  byId('prepNote').textContent = state.preparationSeconds === 0
-    ? 'Начнём с пяти минут разминки.'
-    : 'Перед стартом — 10 секунд на подготовку. Всего 20:10.';
+  byId('prepNote').hidden = state.preparationSeconds !== 0;
   selectLevel(profile.level);
   byId('complete').hidden = true;
   byId('markWorkout').hidden = false;
